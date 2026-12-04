@@ -59,3 +59,7 @@ Only general engineering workflow content is included: coding workflow, tests, d
 ## License and Credits
 
 This project shares reusable AI coding workflow practices. The `superpowers` directory is imported as a Git submodule and remains under its original authors' copyright.
+
+## Standalone projects
+
+- [Local multi-agent handoff](projects/multi-agent-handoff/README_en.md) — Startup rules for four clients, native session handoffs, and the Pulse monitor.

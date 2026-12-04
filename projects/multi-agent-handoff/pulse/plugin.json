@@ -1,0 +1,12 @@
+{
+  "name": "four-agent-monitor",
+  "displayName": "Pulse",
+  "description": "常驻右侧边栏与左侧全局视图的 Pulse 协作看板：无遮挡展示多阶段并发进度、四方状态与每 5 秒自动刷新的本机实时遥测。",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开 Pulse 看板",
+    "更新本项目的最新并发进度到 Pulse",
+    "切换 Pulse 查看其他协作项目动态"
+  ]
+}

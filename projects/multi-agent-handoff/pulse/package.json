@@ -1,0 +1,17 @@
+{
+  "name": "four-agent-monitor",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "build": "node ui/build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "esbuild": "^0.28.2"
+  }
+}

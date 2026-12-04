@@ -59,3 +59,7 @@ agentic-coding-workflow/
 ## 许可与致谢
 
 本项目用于共享可复用的 AI coding workflow。`superpowers` 目录通过 Git submodule 引入，版权归原作者所有。
+
+## 独立项目
+
+- [本机多模型协作管线](projects/multi-agent-handoff/README.md) — 四种客户端的启动规则、跨会话交接和 Pulse 看板。

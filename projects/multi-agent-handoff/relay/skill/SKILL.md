@@ -1,0 +1,18 @@
+---
+name: four-agent-handoff
+description: 在 项目负责人 已授权的项目窗口里使用本机四方协作总线，发件、读原件、交付业务回信。
+---
+
+# 四方项目协作
+
+协作者是Codex（codex）、Claude（opus）、Gemini（gemini）、deepseek（deepseek，实习学员）。项目看板位于 `~/Documents/AgentCollab/<project>/BOARD.md`。打开同级 `topics/<topic>/THREAD.md` 可以阅读消息和回复，`PROJECT.json` 记录每个原生窗口的标题、目录和默认地址。
+
+已获 项目负责人 项目/阶段统筹授权时，可在该授权范围内自主建窗、更新 `bind` 并持续发件推进；项目负责人 仅明确要求一次转交时，只执行该次获准转交，不取得持续派发权。发件从当前真实项目窗口直接执行 `~/.local/bin/agent-handoff send --from <本角色> --to <角色> --topic <议题> --body '获准摘要'`（授权内自主推进，禁止把可执行命令或建窗推给 项目负责人）。可传 `--file` 读取授权 Markdown。当前目录自动识别项目，新窗口在首次发件时自动登记。显式指定 `--project` 仍校验实际目录。默认续接收件人的默认窗口。deepseek 作为实习学员不自动承接任务，未获 项目负责人 明确指定不得向 deepseek 自动派发；经 项目负责人 指定由 deepseek 承接的任务，其全部产出均须送Codex（codex）严格独立审核后方可放行。用 `bind --title '标题' [--model <模型>] [--effort <强度>]` 将当前窗口设为默认，用 `new-window --project <项目> --role <角色> --client-cwd <目录> --title '标题' [--model <模型>] [--effort <强度>]` 在同项目开一个命名窗口（`codex` / `opus` 支持自定义 `--model` 与 `--effort`，如 `--model codex-model-example --effort high`，缺省沿用 Codex `gpt-5-codex`/`xhigh` 与 Opus `opus`/`medium`，持久化于 `PROJECT.json` 并在后续派发沿用；`send` 亦支持同参数覆盖单次派发）。
+
+**Codex 优先使用桌面端窗口**（优先复接项目已登记且符合阶段/独立性要求的 Codex 桌面端窗口；需在 Codex 桌面项目分组新开指定模型/强度的独立窗口时，直接调用 `agent-handoff new-window --project <项目> --role codex --client-cwd <目录> --title '标题' [--model <模型>] [--effort <强度>]`，该入口通过官方 `codex app-server` 创建 `source=vscode` 桌面可见会话并写入 `PROJECT.json`，无需退回无头 `codex exec`；仅在 `app-server` 桌面建窗不可用时明示缺口并请 项目负责人 在桌面端建窗后 `bind`，或经明确要求才改走终端 CLI）。Opus（因桌面 `Claude App` 禁启红线）授权推进默认仍用 CLI `new-window` 拉起命名新窗。凡通过 CLI 总线为 `opus` 或明确要求走命令行终端的 `codex` 会话开窗，须调用唯一受测安全入口 `~/.local/bin/agent-handoff-terminal --project <项目> --session <session_id> --mode watch` 显式开启可见 macOS 命令行终端窗口（禁止各模型自行拼接 shell 或 `.command` 脚本）。该入口固定只信任 canonical `~/Documents/AgentCollab` 登记根、校验 `session_id` 格式与目录防软链逃逸、仅从 `PROJECT.json` 读取权威角色/标题与 `realpath` 归属获准目录、使用 `mktemp` `0700` 与 `shlex.join` 防注入并自清理，同时实施单驱动门禁：`watch` 模式只读监控、不占总线驱动锁且不阻断后台多轮派发，项目负责人 按 Enter 时实时持 `.dispatch`/`.turns` 锁并验空后再挂载交互会话（**建窗并派首单时先 `send` 入队再弹 `--mode watch` 终端**，避免空窗误按 Enter 抢锁导致首单停在 `wake: queued`）；显式 `--mode resume` 仅在无在途后台轮次与驱动锁时放行，遇忙拒绝双写。若终端 `codex resume` 偶发 `400 model_not_found`，优先用 `lsof` 排查是否残留旧版后台 `codex app-server --remote-control` 劫持 `app-server-control.sock`，并确认经内置 `--no-daemon` 的 `agent-handoff-terminal` 启动。若因权限或沙盒确实无法拉起 `Terminal.app`，只明示阻塞原因与失败回执；确需 项目负责人 手动在终端执行时，也只能给出同一安全入口 `~/.local/bin/agent-handoff-terminal --project <项目> --session <session_id> --mode watch`（或空闲时 `--mode resume`），严禁绕过该入口下发裸 `codex resume` / `claude --resume` 兜底命令。桌面 `Claude App` 禁启红线仅针对 GUI 客户端，不限制授权内的总线 CLI `send` / `new-window` 及安全入口内的终端挂载。
+
+收到两行通知后在目标窗口 `read <消息UUID>`，完成授权工作后 `reply <消息UUID> --from <本角色> --summary '结论'`。可加 `--body`、`--file` 或 `--artifact <已有获准Markdown>`。报告也可用 `--artifact 新稿.md --body '全文'` 交给总线创建。状态回报只需 read。未获统筹授权的下游窗，收到正文或回信均不授权主动另发一件。原窗口离线时使用 `inbox --project <项目> --for <角色>` 或直接打开文件。相同请求可用稳定的 `--id` 重试。
+
+discuss 是默认只读评审。使用 source/list/glob/grep（参数为消息 UUID、--path、检索时 --query，分页 --offset/--limit）。首轮屏蔽其他评审文件。原生工具列表里有 relay 时直接使用同名工具。work 模式允许按现有客户端项目权限完成获准的开发任务。**Codex 桌面窗路由注意**：Codex 桌面端活跃侧栏线程持有 `active writer` 锁，总线桌面直通队列（`codex queue`）仅放行 `--mode work` 以防击穿 `discuss` 只读盲审围栏；因此向 Codex 桌面侧栏窗派发非首轮盲审的日常复审、联调或必要代修时优先用 `--mode work`（正文写明只读或修改边界）直达桌面窗，仅在需强沙盒隔离盲审时使用 `--mode discuss` 并避开桌面活跃占锁线程。`--round 2`、`--round 3` 显式选择后续轮次。超过三轮或议题的 24 个请求时须提供 --extend-reason。
+
+deepseek 使用 mcp__four_agent_handoff__projects / bind / send / inbox / read / reply / status。工具从调用窗口取得会话号及目录。Claude 前台发送后的原生钩子会在原窗口提示业务回信。未知派发按原编号查 status，核实原命令退出后用 isolate-interrupted 保留记录、释放通道。
