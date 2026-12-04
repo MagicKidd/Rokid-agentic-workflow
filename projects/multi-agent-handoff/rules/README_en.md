@@ -2,6 +2,17 @@
 
 These are anonymized adaptations of the engineering provisions used in the source setup. Start with the [shared rules](team_en.md) and merge the relevant client file with the existing project instructions. Review roles and permissions first.
 
+## Personal Working Principles & Local Rules
+
+These four anonymized personal configurations retain the client-specific working practices, verification habits, and authorization boundaries.
+
+- Codex · [AGENTS_en.md](personal/codex/AGENTS_en.md)
+- Claude Code · [CLAUDE_en.md](personal/claude/CLAUDE_en.md)
+- Gemini · Antigravity · [engineering-habits_en.md](personal/gemini/engineering-habits_en.md)
+- DeepSeek Harness · [AGENTS_en.md](personal/deepseek/AGENTS_en.md)
+
+## Loading startup rules
+
 | Client | Rule document | Loading |
 |---|---|---|
 | Codex | [Codex rules](codex/AGENTS_en.md) | Merge into the project's `AGENTS.md` and start a session in the project directory. |

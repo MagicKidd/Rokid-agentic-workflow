@@ -4,6 +4,7 @@
 
 管线把任务、指定会话、投递回执、已读和业务回信留在本地文件中。原生客户端适配器负责唤醒会话。Pulse 读取协作记录和配置，可在 Antigravity 的侧栏或全局视图展示。
 
+- [各模型的个人工作原则与本地规则](rules/README.md#各模型的个人工作原则与本地规则)
 - [按模型加载启动规则](rules/README.md)
 - [发件、读件、回复与 CLI 窗口规范](relay/skill/SKILL.md)
 - [Pulse 看板](pulse/README.md)

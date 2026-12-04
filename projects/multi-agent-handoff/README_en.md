@@ -4,6 +4,7 @@
 
 This standalone macOS project includes a filesystem-backed message bus, native client adapters, model-specific startup rules, and the Pulse project monitor. Tasks, read receipts and substantive replies stay linked to their originating project and session.
 
+- [Personal Working Principles & Local Rules](rules/README_en.md#personal-working-principles--local-rules)
 - [Client startup rules](rules/README_en.md)
 - [Handoff procedures](relay/skill/SKILL_en.md)
 - [Pulse setup and configuration](pulse/README_en.md)
