@@ -1,0 +1,6 @@
+interface:
+  display_name: "Business & Ops Launch Review (biz-ops-review)"
+  short_description: "Audit product release pages, promo copy, and rollout plans from a picky non-tech sales/ops perspective, with a 7-block standard, 14-image prompt kit, and offline benchmark HTML"
+  default_prompt: "Use $biz-ops-review with its built-in release-page standard and benchmark HTML to review this page or rollout doc from an impatient business & ops perspective, returning a verdict, P0 blockers, top polish items, and verification boundaries."
+policy:
+  allow_implicit_invocation: true
