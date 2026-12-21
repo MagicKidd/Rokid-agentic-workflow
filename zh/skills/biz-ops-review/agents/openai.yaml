@@ -1,6 +1,6 @@
 interface:
-  display_name: "商务与运营实战审稿 (biz-ops-review)"
-  short_description: "以挑剔、零技术背景的商务/运营视角审核产品发布页、宣传稿与方案，内置版本介绍页 7 块规范与单文件离线标杆 HTML"
-  default_prompt: "使用 $biz-ops-review 对照内置版本介绍页规范与标杆 HTML，以挑剔、没耐心的商务和运营视角审核当前页面或方案，给出总判定、P0 必改项、加分项及实测边界。"
+  display_name: "商务与运营实战审稿与发布页标杆 (biz-ops-review)"
+  short_description: "以挑剔、零技术背景的商务/运营视角审核产品发布页、宣传稿与方案，或按内置视觉参考图、7 块规范与离线标杆 HTML 从零新建/改版版本介绍页"
+  default_prompt: "使用 $biz-ops-review 对照内置视觉参考图、版本介绍页规范与标杆 HTML：若我给你现有页面或稿件，请以挑剔、没耐心的商务和运营视角审核并给出总判定、P0 必改项与加分项；若我让你新建或改版发布页，请直接按同套标杆制作单文件离线演示页。"
 policy:
   allow_implicit_invocation: true
