@@ -32,10 +32,10 @@ def questions(topic_names):
     bank = load(Path(__file__).with_name("review_cases.json"))
     check(isinstance(topic_names, list) and all(isinstance(t, str) for t in topic_names),
           "topics must be an array of strings")
-    selected = {"all", *topic_names}
-    check(selected <= {q["topic"] for q in bank}, "unknown review topic")
+    # Older callers still supply topics. They no longer narrow the system pass.
+    check(set(topic_names) <= {q["topic"] for q in bank}, "unknown review topic")
     return [dict(id=q["id"], revision="1", input=q["input"], criterion=q["criterion"])
-            for q in bank if q["topic"] in selected]
+            for q in bank]
 
 
 def update(records, rows):
@@ -121,7 +121,9 @@ def handle(state, owner, action, data):
                 unavailable.update(other.get("windows", {}).values())
         check(len(set(windows.values())) == 2 and unavailable.isdisjoint(windows.values()),
               "two fresh independent recipients required")
-        system = questions(s["topics"])
+        # A retry must preserve the previously issued questions and instructions.
+        issued = s.get("jobs", {}).get("blackbox")
+        system = issued["questions"] if issued else questions(s["topics"])
         items = {q["id"]: q for q in system}
         for q in linked:
             check(items.setdefault(q["id"], q) == q, "question or criterion mismatch")
@@ -132,8 +134,8 @@ def handle(state, owner, action, data):
             "Independently look for a reachable counterexample. Check existing protections, "
             "the expected result, and a normal control. Report evidence or leave it open.")
         jobs["blackbox"].update(layer="system", questions=system, brief=(
-            "Test the stated goal against these general questions. Give observable evidence, "
-            "a normal control, and what remains unknown. Submit this pass on its own."))
+            "Check every system question. For each ID give the result, observable evidence, "
+            "a normal control and any gaps. Explain any inapplicable item. Submit this pass on its own."))
         if local:
             jobs["project"] = dict(info, recipient=windows["blackbox"], role="project",
                                    layer="project", request=s["slots"]["project"],
@@ -142,6 +144,8 @@ def handle(state, owner, action, data):
                 "Keep the first report intact. Identify each result and any missing evidence."))
         for job in jobs.values():
             job["brief"] += " Include the request ID and the version you actually checked."
+        if issued:
+            jobs["blackbox"]["brief"] = issued["brief"]
         if changed and data.get("rows"):
             check(s["windows"] == windows and all(s["jobs"]["reverse"][k] == v for k, v in info.items()),
                   "delivery changed: check version and record corrections separately")

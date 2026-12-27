@@ -21,7 +21,7 @@ DeepSeek uses the native project, bind, send, inbox, read, reply and status tool
 
 ## Review at formal handoff
 
-An authorized coordinator checks for outstanding corrections, then opens two fresh conversations through the existing client. Before design or implementation changes hands, check the record again. Have the black-box reviewer submit a general assessment before receiving relevant project cases. Give the independent challenger the candidate and its goal, without the test bank, suggested diagnoses, historical answers or peer judgments. Collect the evidence, decide what to change, and have an independent tester verify the outcome. Keep routine work lightweight.
+An authorized coordinator checks for outstanding corrections, then opens two fresh conversations through the existing client. Before design or implementation changes hands, check the record again. Have the black-box reviewer report on every system question before receiving relevant project cases. Give the independent challenger the candidate and its goal, without the test bank, suggested diagnoses, historical answers or peer judgments. Collect the evidence, decide what to change, and have an independent tester verify the outcome. Keep routine work lightweight.
 
 Use the [review guide](review_en.md) for the local command. Keep the original request and the model's visible response locally. Send reviewers only their own material. Retire outdated cases and merge duplicates. Promote a lesson to the shared bank only when it applies beyond the original task.
 

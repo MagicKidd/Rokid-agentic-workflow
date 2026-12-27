@@ -12,7 +12,7 @@
 | 复查旧错 | 返回 `next_job` 时交同一黑箱窗，再按该任务的角色和请求号收件。没有适用旧题则记录零题，不计通过。 |
 | 决定与复验 | `decide` 汇总各自原答，获准核题才加 `release_questions:true`。统筹核查最终结果和相邻正常行为。`finish` 写入 `decision` 和 `verification`，已记录不等于已验收。 |
 
-**题量。** 默认三问。需要时在开工的 `topics` 数组中选本阶段的 `design`、`implementation` 或 `verification`。只发问题和正常对照。实际案例留在本机，作为核题依据。项目题按任务与阶段匹配。相同题只发一次。失效时用同源 `retired_reason` 记原因，保留历史。新旧冲突时先核清，避免静默覆盖。
+**题量。** 每轮查完全部系统题，按题号说明结果，缺证或不适用写明原因。统筹收答前逐项核对，漏题先补齐。旧参数 `topics` 不再缩小范围。只发问题和正常对照。实际案例留在本机，作为核题依据。项目题按任务与阶段匹配。相同题只发一次。失效时用同源 `retired_reason` 记原因，保留历史。新旧冲突时先核清，避免静默覆盖。
 
 **补录。** 开工、交接、收尾都可带 `rows`，中途用 `note`。同源补缺。每条用 `source` 定位原件，配 `quote`、`response`、`response_source`，有后续更正另附 `later_correction` 和 `later_correction_source`。测试发现用 `kind:"review"` 和 `evidence`。统筹核准后加 `use`，含 `approved:true` 和 `question` 的 `id`、`revision`、`input`、`criterion`。有更正时 `use.reviewed_correction` 对齐更正出处。改判使用新来源。
 

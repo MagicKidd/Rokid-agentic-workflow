@@ -12,7 +12,7 @@ Every action takes string fields `task`, `stage`, and `round`. Change the round 
 | Project pass | After the general assessment, deliver any `next_job` to the same black-box reviewer and collect the reply with its role and request ID. Zero applicable project cases means no coverage for that pass. |
 | `decide`, `finish` | Collect all required answers before deciding. Use `release_questions:true` only when cleared to check the questions. Record `decision` and `verification` separately. Recording a decision does not approve it. |
 
-Three general checks apply by default. Use the optional `topics` list for a matching `design`, `implementation` or `verification` group. Keep examples out of the packets. Reuse approved project cases only for the matching task and stage.
+Check every system question in each new round. Report each ID and explain any missing evidence or inapplicable item. The coordinator checks for missing answers before recording the report. The legacy `topics` field no longer narrows the set. Keep examples out of the packets. Reuse approved project cases only for the matching task and stage.
 
 Supply `rows` with start, prepare, finish or `note`. A user correction has `source`, `quote`, `response` and `response_source`. Include `later_correction` and `later_correction_source` for a subsequent change. A review finding uses `source`, `kind:"review"` and `evidence`. An approved `use` has `approved:true` and a `question` with `id`, `revision`, `input` and `criterion`. Match `use.reviewed_correction` to the latest correction source. Add `retired_reason` to retire an old record without deleting it.
 
