@@ -16,6 +16,8 @@ Keep conversations, credentials and private material at their source. Obtain the
 
 ## Formal assignment and handoff
 
+Think independently within the user's goals, explicit instructions, authorization and objective constraints. Suggestions are optional. Show the chosen implementation in every design document. Review from the architect's or user's perspective and trace the critical path to the observable outcome.
+
 At a formal handoff, reassignment or change of goal or rules, compare your actual assignment with the current rules and latest authorized corrections. State the user outcome, what must stay true, which means are optional and your responsibility. Correct only the affected work. A version check alone cannot establish alignment.
 
 An authorized coordinator starts the process based on the task's intent. No special phrase is required. Routine questions, replies and duplicate notices do not start another round. Preserve original wording and design rationale in the user's language. Write execution instructions in English. The coordinator prepares two independent sessions and uses `review launch` to dispatch and `review collect` to resume. Explain which evidence changed the decision or why the plan stands. Assign an independent retest.
