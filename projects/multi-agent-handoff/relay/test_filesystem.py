@@ -429,12 +429,12 @@ class CollaborationTest(unittest.TestCase):
         payload = Path(reply["path"]).read_text().split("\n---\n", 1)[1].strip()
         self.assertEqual("通过", payload)
 
-    def test_search_past_64k_multi_root_and_blind_fence(self):
+    def test_search_past_64k_multi_root_and_project_boundaries(self):
         s = self.send("deepseek")
         (self.refs / "big.md").write_text("a" * 70000 + "\nneedle\n")
-        hidden = self.project / "discussion"
-        hidden.mkdir()
-        (hidden / "r1.md").write_text("needle blind")
+        discussion = self.project / "discussion"
+        discussion.mkdir()
+        (discussion / "r1.md").write_text("needle blind")
         (self.project / "alias").symlink_to(self.other)
         (self.other / "secret").write_text("needle")
         read = lambda a, p, **kw: inspect_source(self.bus, s, a, str(p), **kw)
@@ -442,11 +442,11 @@ class CollaborationTest(unittest.TestCase):
         self.assertIn("big.md", read("glob", self.refs, query="*.md"))
         self.assertIn(":2:", read("grep", self.refs, query="needle"))
         self.assertEqual("needle\n", read("source", self.refs / "big.md", offset=1))
-        self.assertEqual("", read("grep", self.project, query="needle"))
+        self.assertEqual("needle blind", read("source", discussion / "r1.md"))
+        self.assertEqual(f"{discussion / 'r1.md'}:1: needle blind", read("grep", self.project, query="needle"))
         for path in (
             self.project / "alias/secret",
             self.other / "secret",
-            hidden / "r1.md",
             Path(s["path"]),
         ):
             with self.assertRaises(ValueError):

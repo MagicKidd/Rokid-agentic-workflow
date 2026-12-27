@@ -87,7 +87,7 @@ def digest(text):
 def original_body(state):
     path = Path(state["path"])
     try:
-        raw = physical(path).read_text(encoding="utf-8")
+        raw = physical(path).read_bytes().decode("utf-8")
     except (OSError, ValueError) as exc:
         raise ValueError(f"message original unavailable: {path}") from exc
     if digest(raw) != state["sha256"]:
@@ -95,6 +95,10 @@ def original_body(state):
     header, separator, body = raw.partition("\n---\n")
     if not separator or not header.startswith("---\n"):
         raise ValueError(f"message original has invalid Markdown: {path}")
+    # Remove only the Markdown envelope from requests, preserving original whitespace.
+    if (state["kind"] == "request" and body.startswith("\n") and body.endswith("\n")
+            and digest(body[1:-1]) == state.get("intent", {}).get("body")):
+        return body[1:-1]
     return body.strip()
 
 

@@ -32,17 +32,13 @@ def inspect_source(bus, state, action, file, query="", offset=0, limit=200):
     cwd = Path(state["target"]["client_cwd"])
     path = cwd / file
     hidden = [bus.root]  # All relay state is accessed through scoped read/reply.
-    if state["round"] == 1:
-        hidden.extend(r / "discussion" for r in roots)
     if state["round"] > 1:
         topic = bus.base(state["project"]) / "topics" / state["topic"]
         shared = [topic / "messages", topic / "artifacts"]
         if any(path.is_relative_to(r) for r in shared):
             roots, hidden = [r for r in shared if r.is_dir()], []
     if not allowed(path, roots, hidden):
-        raise ValueError(
-            "path outside authorized sources or hidden for the blind round"
-        )
+        raise ValueError("path outside authorized project sources")
     if (
         type(offset) != int
         or offset < 0

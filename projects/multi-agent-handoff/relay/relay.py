@@ -350,6 +350,10 @@ def main(argv=None):
         for k, typ in fields.items():
             if k == "id" and name != "send":
                 a.add_argument("id")
+            elif name == "send" and k == "file":
+                a.add_argument("--file", help="Authorized file or - for approved UTF-8 text from stdin")
+            elif name == "read" and k in ("offset", "limit"):
+                a.add_argument("--" + k, type=int, help="Page the original by Unicode characters from offset 0")
             elif name == "projects" and k == "project":
                 a.add_argument("project", nargs="?")
             else:
@@ -441,9 +445,17 @@ def main(argv=None):
                 for k in FIELDS[action][0]
                 if getattr(args, k, None) is not None
             }
+            if action == "send" and fields.get("file") == "-":
+                if "body" in fields:
+                    raise ValueError("choose --body or --file -")
+                del fields["file"]
+                fields["body"] = sys.stdin.buffer.read().decode("utf-8")
             active = bus.active(role, session)
             scope = active["id"] if active and active["mode"] == "discuss" else None
             result = call(bus, action, fields, role, session, Path.cwd(), scope)
+        if action == "read" and (args.offset is not None or args.limit is not None):
+            sys.stdout.buffer.write(result.encode("utf-8"))
+            return
         print(result if isinstance(result, str) else encode(result).rstrip())
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         cli.exit(2, f"agent-handoff: {exc}\n")

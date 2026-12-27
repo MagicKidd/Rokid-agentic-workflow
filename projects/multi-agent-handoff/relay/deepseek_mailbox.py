@@ -37,7 +37,7 @@ FIELDS = {
         ["to"],
     ),
     "inbox": ({"project": S}, []),
-    "read": ({"id": S}, ["id"]),
+    "read": ({"id": S, "raw": B, "offset": I, "limit": I}, ["id"]),
     "reply": (
         {"id": S, "summary": S, "artifact": S, "body": S, "file": S, "decline": B},
         ["id", "summary"],
@@ -57,7 +57,7 @@ def tools_for(scope=None):
             "name": name,
             "description": {
                 "source": "Read a page of an authorized UTF-8 source file. Offset counts lines starting at zero.",
-                "read": "Read the addressed original message and record its receipt.",
+                "read": "Read the addressed original message and record its receipt. Page raw text with offset (zero-based characters) and limit.",
                 "reply": "Submit one business reply to the message after read. Optional artifact is archived as Markdown.",
                 "grep": "Search for literal text within authorized files. Returns paths and line numbers.",
             }.get(name, "Project collaboration: " + name),
@@ -147,9 +147,17 @@ def call(bus, name, args, role, session, cwd, scope=None):
         return bus.status(state)
     bus.verify_target(state, role, session, cwd)
     if name == "read":
+        offset, limit = args.get("offset", 0), args.get("limit", 8000)
+        if type(offset) != int or offset < 0 or type(limit) != int or limit <= 0:
+            raise ValueError("invalid character page")
         body = bus.read(state["id"], role, session, cwd)
-        if state["kind"] != "request":
+        if "offset" in args or "limit" in args:
+            return body[offset:offset + limit]
+        if args.get("raw") or state["kind"] != "request":
             return body
+        if len(body) > 8000:
+            body = (f"【阅读提示 · 非原件】原件共 {len(body)} 字符。若显示不全，用 read 按字符续读，"
+                    "offset 从 0 起，limit 指定每页字符数。\n\n" + body)
         base = bus.base(state["project"])
         roots = load(base / "PROJECT.json")["authorized_roots"]
         if state["round"] > 1:
@@ -198,8 +206,6 @@ def source_file(name, info, cwd, state=None, bus=None):
     roots = list(map(Path, info["authorized_roots"]))
     path = Path(cwd) / name
     hidden = [bus.root] if bus else []
-    if state and state["round"] == 1:
-        hidden.extend(r / "discussion" for r in roots)
     if not allowed(path, roots, hidden) or not path.is_file():
         raise ValueError("file outside authorized source roots")
     return path.read_text(encoding="utf-8")

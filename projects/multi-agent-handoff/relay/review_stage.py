@@ -149,9 +149,18 @@ def handle(state, owner, action, data):
                                    questions=local, brief=(
                 "Check these project cases and normal controls against the same version and agreed outcomes. Keep fixes separate from criteria. "
                 "Keep the first report intact. Identify each result and any missing evidence."))
-        for job in jobs.values():
+        context = data.get("review_context", {})
+        check(isinstance(context, dict) and all(
+            role in ROLES and isinstance(text, str) and text.strip() for role, text in context.items()
+        ), "review_context accepts nonempty text for blackbox or reverse")
+        for name, job in jobs.items():
+            role = "blackbox" if name == "project" else name
+            if role in context:
+                job["review_context"] = context[role]
             job["brief"] += (
-                " Start with the intended outcome, beyond the current code. Within your role, assess how "
+                " Form your own judgment from the authorized originals, observations and dependencies. "
+                "Do not seek answer keys or other verdicts. State what you could not verify if evidence is missing. "
+                "Start with the intended outcome, beyond the current code. Within your role, assess how "
                 "the architecture preserves the design intent with clear, cohesive responsibilities, "
                 "or walk through what a user actually experiences. Trace relevant upstream conditions, "
                 "decisions, safeguards and fallbacks to the downstream result as far as your evidence allows. "
@@ -324,8 +333,9 @@ def advance(bus, project, role, owner, state, path, action, data):
             if s.setdefault("rejected", {}).get(name) != reply["id"]:
                 s["rejected"][name] = reply["id"]
                 write(path, encode(state))
-            issues[name] = dict(rejected_reply=reply["id"], missing_ids=missing,
-                                reason="check decline, version, body and question coverage")
+            reason = ("review declined: read the reply and supply missing evidence in a fresh round"
+                      if reply["declined"] else "check version, body and question coverage")
+            issues[name] = dict(rejected_reply=reply["id"], missing_ids=missing, reason=reason)
             continue
         handle(state, owner, "receive", dict(scope, role=name, request=rid,
                                             sender=sid, version=version, text=text))

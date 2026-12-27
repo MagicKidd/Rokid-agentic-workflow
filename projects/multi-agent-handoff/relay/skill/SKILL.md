@@ -14,11 +14,12 @@ At a formal handoff, reassignment or change of goal or rules, compare your actua
 For an authorized formal assignment or a required recheck, use launch once with two fresh independent reviewers. Preserve the user's exact words, goal and design rationale in their original language. Keep Chinese material in Chinese. Write execution instructions in English. Check for missed corrections at assignment and before handoff. Add only verified, relevant records. Keep guesses out. Have the black-box reviewer check observable outcomes against every system item, then the relevant project cases. Keep both question sets away from the independent adversarial reviewer. Ask which design assumption could defeat the user's business goal in a reachable situation. Collect the full reports. Compare the costs of acting and leaving things as they are. Keep proposed safeguards distinct from user requirements. Save late evidence, reopen affected work in a fresh round and verify delivery. Do not dispatch during ordinary discussion.
 
 - Keep original corrections, public responses and sources together locally. Separate suggestions from decisions. Retire stale cases and merge duplicates. Send only approved task context and observable checks.
+- Put shared material in `candidate` and any role-specific text in `review_context`. Check the brief and its sources for spoilers. For ordinary messages, `send --file -` accepts approved text from stdin.
 - Use [the review workflow](review.md). Tell the user in their language what changed, how to check it and what remains open. For formal review replies, use the exact version as the summary and the report as the body. Preserve the existing LA English convention for Opus.
 
 ## 交接时核对五项
 
-1. 所有模型口头和书面协作都要充分表达。保留获准的原话、背景、已表达的理由、取舍和最新纠正，禁为省字或 token 压缩原意。长文分段或附可访问原件，接收方核对并补缺。首轮盲审按职责附齐获准的原始事实和实测结果，保留证据缺口。隔离参考答案、他方结论和统筹预判。
+1. 所有模型口头和书面协作都要充分表达。保留获准的原话、背景、已表达的理由、取舍和最新纠正，禁为省字或 token 压缩原意。长文分段或附可访问原件，接收方核对并补缺。独立审核各开新窗，按职责给足获准原文、依赖和实测依据，保留证据缺口。首判前不夹带答案、他方结论或统筹预判。
 2. 设计或开发首单首段列原版设计、当前源码入口、模块分工和上下游依赖，写清本轮授权、叮嘱与注意事项、禁区与未决项。设计单讲清问题、原因、预期结果、验收依据和已定边界，具体做法由设计者独立选择并说明取舍。统筹自己的解法留到初稿后讨论。用户要求先转达的思路注明参考，明确拍板的要求照传。设计文档必须用具体实施步骤、代码片段或伪代码说明选定的做法，展示关键输入如何经过判断得到可验证的结果。
 3. 正式接手、改派、目标或规则变化时，对照现行规则和最新原件，说明用户要的结果、必须保留的条件、可选手段及自己负责什么。单列“统筹专业重述”，保留叮嘱与注意事项。旧分工有冲突就纠正受影响部分，不能只报已读。
 4. 审核先跳出当前代码，站在架构设计者的角度看是否符合初衷、职责是否清楚、结构是否简洁协调，或代入使用者看实际体验。从上游输入沿关键决策、保护和回退追到下游实际结果，区分推演、观察和证据缺口。发现冲突先纠偏。黑箱拿到已有观测记录，对照约定结果核验。独立对抗审核从设计和业务目标挑战假设，不接收黑箱题库。比较不改与改动的代价，有据可保留原方案。不得把建议或旧实现当硬约束。
@@ -36,6 +37,6 @@ For an authorized formal assignment or a required recheck, use launch once with 
 
 收到两行通知后在目标窗口 `read <消息UUID>`，完成授权工作后 `reply <消息UUID> --from <本角色> --summary '结论' --body '完整回信'`。摘要用于索引，正文也可用 `--file` 或获准的 Markdown 附件提供。正式复核用精确版本号作摘要，报告全文写入正文。报告也可用 `--artifact 新稿.md --body '全文'` 交给总线创建。状态回报只需 read。未获统筹授权的下游窗，收到正文或回信均不授权主动另发一件。原窗口离线时使用 `inbox --project <项目> --for <角色>` 或直接打开文件。相同请求可用稳定的 `--id` 重试。
 
-discuss 是默认只读评审。使用 source/list/glob/grep（参数为消息 UUID、--path、检索时 --query，分页 --offset/--limit）。首轮屏蔽其他评审文件。原生工具列表里有 relay 时直接使用同名工具。work 模式允许按现有客户端项目权限完成获准的开发任务。**Codex 桌面窗路由注意**：Codex 桌面端活跃侧栏线程持有 `active writer` 锁，总线桌面直通队列（`codex queue`）仅放行 `--mode work` 以防击穿 `discuss` 只读盲审围栏；因此向 Codex 桌面侧栏窗派发非首轮盲审的日常复审、联调或必要代修时优先用 `--mode work`（正文写明只读或修改边界）直达桌面窗，仅在需强沙盒隔离盲审时使用 `--mode discuss` 并避开桌面活跃占锁线程。`--round 2`、`--round 3` 显式选择后续轮次。超过三轮或议题的 24 个请求时须提供 --extend-reason。
+discuss 是默认只读评审。使用 source/list/glob/grep（参数为消息 UUID、--path、检索时 --query，分页 --offset/--limit）。独立审核另开新窗，按需核对授权项目里的依赖，首判前不搜他人结论。原生工具列表里有 relay 时直接使用同名工具。work 模式允许按现有客户端项目权限完成获准的开发任务。**Codex 桌面窗路由注意**：Codex 桌面端活跃侧栏线程持有 `active writer` 锁，总线桌面直通队列（`codex queue`）仅放行 `--mode work` 以防击穿 `discuss` 只读盲审围栏；因此向 Codex 桌面侧栏窗派发非首轮盲审的日常复审、联调或必要代修时优先用 `--mode work`（正文写明只读或修改边界）直达桌面窗，仅在需强沙盒隔离盲审时使用 `--mode discuss` 并避开桌面活跃占锁线程。`--round 2`、`--round 3` 显式选择后续轮次。超过三轮或议题的 24 个请求时须提供 --extend-reason。
 
 deepseek 使用 mcp__four_agent_handoff__projects / bind / send / inbox / read / reply / status。工具从调用窗口取得会话号及目录。Claude 前台发送后的原生钩子会在原窗口提示业务回信。未知派发按原编号查 status，核实原命令退出后用 isolate-interrupted 保留记录、释放通道。
