@@ -135,19 +135,22 @@ def handle(state, owner, action, data):
         jobs = {role: dict(info, recipient=windows[role], request=s["slots"][role], role=role)
                 for role in ROLES}
         jobs["reverse"]["brief"] = (
-            "Independently look for a reachable counterexample. Check existing protections, "
-            "the expected result, and a normal control. Challenge the assumed constraint. Propose a concrete alternative and a test that could disprove your own claim.")
+            "Independently challenge a design assumption against the user's goal. Trace a reachable "
+            "counterexample through existing protections to the actual consequence. Check a normal control. "
+            "Give evidence or label the hypothesis and say what would disprove it. Weigh harm with and "
+            "without a change. If the plan holds, say why. Otherwise offer an alternative as a proposal.")
         jobs["blackbox"].update(layer="system", questions=system, brief=(
-            "Check every system question. For each ID give the result, observable evidence, "
-            "a normal control and gaps. Explain inapplicable items. For the largest user cost, give one executable alternative and a test that can expose a known error. Submit this pass on its own."))
+            "Check every system question against its stated criterion. For each ID compare expected and "
+            "observed outcomes, give evidence, a normal control and gaps. Explain inapplicable items. "
+            "Show how the check would catch a known error. Keep suggestions separate. Submit this pass on its own."))
         if local:
             jobs["project"] = dict(info, recipient=windows["blackbox"], role="project",
                                    layer="project", request=s["slots"]["project"],
                                    questions=local, brief=(
-                "Check these project cases and normal controls against the same version. "
+                "Check these project cases and normal controls against the same version and agreed outcomes. Keep fixes separate from criteria. "
                 "Keep the first report intact. Identify each result and any missing evidence."))
         for job in jobs.values():
-            job["brief"] += (" Cite the request ID and version. Use the exact version as the reply summary "
+            job["brief"] += (" Relate your assigned role to the user outcome. Distinguish required constraints from optional methods. Cite the request ID and version. Use the exact version as the reply summary "
                              "and put the report in the reply body.")
         if data.get("share_intent") is True:
             for name, job in jobs.items():
@@ -209,8 +212,10 @@ def handle(state, owner, action, data):
             "This is a proposal. Claim a recorded decision only after a successful finish receipt. "
             "If evidence changes, save it and reopen review before deciding. "
             "State which review finding changed your next action, or why the evidence supports keeping it. "
-            "Compare a concrete local alternative that relaxes one assumed constraint against the broader "
-            "change under identical inputs. Name the affected part and exactly what would change. "
+            "Check the actual roles and proposals against current instructions and corrections. Preserve "
+            "the user outcome and required constraints. Compare keeping the plan, a local alternative "
+            "that relaxes an assumption and a broader change under identical inputs. Weigh total user "
+            "cost and safety. Keep a sound plan when justified. For changes, name the affected part and how. "
             "Trace a successful input through the final selection to what the user receives and how often. "
             "Specify an independent baseline and a deliberate known fault the same check must catch. "
             "Protect normal behavior and distinguish existing defects from regressions. "
