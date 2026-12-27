@@ -209,7 +209,14 @@ class OpenTerminalTests(unittest.TestCase):
         # Verify resume_argv uses --no-daemon for codex and source/runtime open_terminal.py stay byte-identical
         import hashlib
 
-        codex_argv = ot.resume_argv("codex", self.valid_codex_id)
+        # This test exercises argv construction even on hosts without a native client.
+        binary = self.proj_dir / "codex"
+        with patch.object(ot, "CODEX_BIN", binary):
+            with self.assertRaisesRegex(ValueError, "Codex CLI binary is unavailable"):
+                ot.resume_argv("codex", self.valid_codex_id)
+            binary.touch()
+            codex_argv = ot.resume_argv("codex", self.valid_codex_id)
+            self.assertEqual(codex_argv[0], str(binary))
         self.assertEqual(codex_argv[1:], ["resume", "--no-daemon", self.valid_codex_id])
         src_ot = Path(__file__).resolve().parent / "open_terminal.py"
         rt_ot = self.install_fixture() / ".local/share/four-agent-handoff/open_terminal.py"
@@ -381,8 +388,10 @@ class OpenTerminalTests(unittest.TestCase):
         shared_rules = relay_skill.parent.parent.parent / "rules/team.md"
         block = shared_rules.read_text(encoding="utf-8")
         for clause in (
-            "深度求索", "明确指定", "独立审核",
-            "Codex 优先使用桌面端窗口", "Claude 聚焦核心设计和主线实现",
+            "DeepSeek Harness 仅在项目负责人明确指定时承接", "产出须经 Codex 独立审核",
+            "Codex 优先使用桌面端窗口", "Codex 承担复杂设计、主线实现和修复",
+            "Claude 聚焦关键节点的独立复审与架构把关",
+            "review launch", "review collect", "执行指令使用英文",
         ):
             self.assertIn(clause, block)
 

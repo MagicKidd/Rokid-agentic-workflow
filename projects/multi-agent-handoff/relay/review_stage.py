@@ -1,6 +1,8 @@
-"""Local handoff review. The authorized coordinator supplies records and routes jobs."""
+"""Local handoff review. The authorized coordinator supplies records and selects fresh recipients."""
 import json
 import os
+import re
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -8,7 +10,7 @@ from handoff_queue import digest, encode, load, lock, physical, write
 from windows import identity
 
 ROLES = ("reverse", "blackbox")
-ACTIONS = ("start", "note", "prepare", "receive", "supplement", "decide", "finish", "status")
+ACTIONS = ("launch", "collect", "start", "note", "prepare", "receive", "supplement", "decide", "finish", "status")
 
 
 class LateEvidence(ValueError):
@@ -114,6 +116,8 @@ def handle(state, owner, action, data):
     if action == "prepare":
         info = fields(data, "version", "candidate", "limits")
         info.update(goal=s["brief"]["goal"], stage=scope["stage"])
+        if data.get("share_intent") is True:
+            info.update(fields(s["brief"], "original", "idea"))
         windows = fields(data.get("windows"), *ROLES)
         unavailable = {owner, s["brief"]["author"]}
         for other in stages.values():
@@ -132,10 +136,10 @@ def handle(state, owner, action, data):
                 for role in ROLES}
         jobs["reverse"]["brief"] = (
             "Independently look for a reachable counterexample. Check existing protections, "
-            "the expected result, and a normal control. Report evidence or leave it open.")
+            "the expected result, and a normal control. Challenge the assumed constraint. Propose a concrete alternative and a test that could disprove your own claim.")
         jobs["blackbox"].update(layer="system", questions=system, brief=(
             "Check every system question. For each ID give the result, observable evidence, "
-            "a normal control and any gaps. Explain any inapplicable item. Submit this pass on its own."))
+            "a normal control and gaps. Explain inapplicable items. For the largest user cost, give one executable alternative and a test that can expose a known error. Submit this pass on its own."))
         if local:
             jobs["project"] = dict(info, recipient=windows["blackbox"], role="project",
                                    layer="project", request=s["slots"]["project"],
@@ -143,9 +147,17 @@ def handle(state, owner, action, data):
                 "Check these project cases and normal controls against the same version. "
                 "Keep the first report intact. Identify each result and any missing evidence."))
         for job in jobs.values():
-            job["brief"] += " Include the request ID and the version you actually checked."
+            job["brief"] += (" Cite the request ID and version. Use the exact version as the reply summary "
+                             "and put the report in the reply body.")
+        if data.get("share_intent") is True:
+            for name, job in jobs.items():
+                if job.get("questions"):
+                    job["brief"] += (" Write one plain line per question. Start each line with the exact ID "
+                                     "in square brackets followed by a space and your finding. No tables.")
         if issued:
-            jobs["blackbox"]["brief"] = issued["brief"]
+            for name, job in jobs.items():
+                if name in s["jobs"]:
+                    job["brief"] = s["jobs"][name]["brief"]
         if changed and data.get("rows"):
             check(s["windows"] == windows and all(s["jobs"]["reverse"][k] == v for k, v in info.items()),
                   "delivery changed: check version and record corrections separately")
@@ -159,6 +171,9 @@ def handle(state, owner, action, data):
         role = fields(data, "role", "rejected_reply")["role"]
         current = active_job(s, role)
         check(role not in s["answers"], "answer already sealed")
+        if "routes" in s:
+            check(s.get("rejected", {}).get(role) == data["rejected_reply"],
+                  "use the rejected reply ID returned for this role by collect")
         if "corrects" in current:
             check(current["rejected_reply"] == data["rejected_reply"], "manual review required")
         else:
@@ -188,8 +203,15 @@ def handle(state, owner, action, data):
         packet["review_roles"] = list(s["answers"])
         packet.update(pending_count=len(pending), checked=s["checked"],
                       project_count=len(jobs.get("project", {}).get("questions", [])))
-        packet["request"] = ("Check which user-visible result each proposed change would affect. "
-                             "Keep a working path when the evidence supports it. Identify missing proof.")
+        packet.update(fields(s["brief"], "original", "idea", "instruction"))
+        packet["request"] = (
+            "State which review finding changed your next action, or why the evidence supports keeping it. "
+            "Compare a concrete local alternative that relaxes one assumed constraint against the broader "
+            "change under identical inputs. Name the affected part and exactly what would change. "
+            "Trace a successful input through the final selection to what the user receives and how often. "
+            "Specify an independent baseline and a deliberate known fault the same check must catch. "
+            "Protect normal behavior and distinguish existing defects from regressions. "
+            "Give an executable retest and state what is still unverified.")
         if data.get("release_questions") is True:
             packet["reviewed_conditions"] = jobs["blackbox"]["questions"] + jobs.get("project", {}).get("questions", [])
         return packet
@@ -209,7 +231,93 @@ def handle(state, owner, action, data):
     return response
 
 
-def run(bus, action, data):
+def stage_for(state, scope):
+    return state["stages"][json.dumps(list(scope.values()), ensure_ascii=False)]
+
+
+def destinations(bus, project, windows, role):
+    entries = load(bus.base(project) / "PROJECT.json")["windows"]
+    targets = {}
+    for name, sid in windows.items():
+        matches = [w["role"] for w in entries if w["session_id"] == sid]
+        check(len(matches) == 1 and matches[0] not in (role, "deepseek"),
+              "bind an eligible independent reviewer for " + name)
+        targets[name] = matches[0]
+    return targets
+
+
+def advance(bus, project, role, owner, state, path, action, data):
+    """One durable assignment. Replays use the same addressed request IDs."""
+    scope = fields(data, "task", "stage", "round")
+    if action == "launch":
+        check(data.get("checked") is True, "check for corrections before launch")
+        handle(state, owner, "start", data)
+        s = stage_for(state, scope)
+        check("jobs" not in s or "routes" in s, "manual review already prepared")
+        handle(state, owner, "prepare", dict(data, share_intent=True))
+        routes = destinations(bus, project, s["windows"], role)
+        check(s.setdefault("routes", routes) == routes, "recipient changed")
+        write(path, encode(state))  # Persist identities before the first queue operation.
+    status = handle(state, owner, "status", scope)
+    s = stage_for(state, scope)
+    check("routes" in s, "launch the authorized assignment first")
+    check(not status["evidence_changed"], "corrections saved: launch a fresh round")
+    check(s["routes"] == destinations(bus, project, s["windows"], role), "recipient changed")
+    topic = "review-" + s["slots"]["blackbox"]
+    messages = {m["id"]: m for m in bus.snapshot(bus.base(project)) if m["topic"] == topic}
+    replies = {m["in_reply_to"]: m for m in messages.values() if m["kind"] == "reply"}
+    delivery, read, issues, wake = {}, [], {}, {}
+    for name in (*ROLES, "project"):
+        if name not in s["jobs"] or (name == "project" and "blackbox" not in s["answers"]):
+            continue
+        job = active_job(s, name)
+        rid, sid = job["request"], job["recipient"]
+        delivery[name] = rid
+        if name in s["answers"]:
+            read.append(name)
+            continue
+        target = s["routes"]["blackbox" if name == "project" else name]
+        body = encode(job).strip()
+        sent = messages.get(rid)
+        if sent is None:
+            sent = bus.send(role, owner, Path.cwd(), target, body, project=project,
+                            topic=topic, key=rid, to_session=sid, mode="discuss")
+        check(sent["source"]["session_id"] == owner and sent["target"]["session_id"] == sid
+              and sent["to"] == target and sent["mode"] == "discuss"
+              and sent["intent"]["body"] == digest(body), "review delivery mismatch")
+        wake[name] = bus.status(sent)["wake"]
+        if not bus.has_read_receipt(sent, sid):
+            continue
+        read.append(name)
+        reply = replies.get(rid)
+        if not reply:
+            continue
+        check(reply["source"]["session_id"] == sid and reply["from"] == target
+              and reply["target"]["session_id"] == owner and reply["to"] == role,
+              "wrong reply window")
+        raw = bus.read(reply["id"], role, owner, Path.cwd())
+        version, _, text = raw.partition("\n")
+        text = text.strip()
+        missing = [q["id"] for q in job.get("questions", [])
+                   if not re.search(r"(?m)^[ \t]*(?:[-*] )?\[" + re.escape(q["id"])
+                                    + r"\][ \t]+\S", text)]
+        if reply["declined"] or version != job["version"] or not text or missing:
+            if s.setdefault("rejected", {}).get(name) != reply["id"]:
+                s["rejected"][name] = reply["id"]
+                write(path, encode(state))
+            issues[name] = dict(rejected_reply=reply["id"], missing_ids=missing,
+                                reason="check decline, version, body and question coverage")
+            continue
+        handle(state, owner, "receive", dict(scope, role=name, request=rid,
+                                            sender=sid, version=version, text=text))
+        write(path, encode(state))
+    result = handle(state, owner, "status", scope)
+    result.pop("next_job", None)
+    result.update(delivery=delivery, wake=wake, read=read, received=list(s["answers"]), issues=issues)
+    return result
+
+
+def step(bus, action, data):
     check(isinstance(data, dict) and action in ACTIONS, "review input must be a JSON object")
     role, owner = identity()
     check(not os.environ.get("RELAY_MANAGED_TURN") and not bus.active(role, owner), "use a coordinator window outside a controlled turn")
@@ -220,6 +328,12 @@ def run(bus, action, data):
     with lock(base / "review.lock"):
         state = load(path) if path.exists() else {"history": {}, "stages": {}}
         try:
+            if action in ("launch", "collect"):
+                return advance(bus, project, role, owner, state, path, action, data)
+            if action == "receive":
+                handle(state, owner, "status", data)
+                check("routes" not in stage_for(state, fields(data, "task", "stage", "round")),
+                      "use collect for an automatic assignment")
             result = handle(state, owner, action, data)
         except LateEvidence:
             write(path, encode(state))
@@ -227,3 +341,20 @@ def run(bus, action, data):
         if action not in ("decide", "status"):
             write(path, encode(state))
         return result
+
+
+def run(bus, action, data):
+    """Keep foreground collection bounded. Never sleep under a review or bus lock."""
+    wait = data.get("wait_seconds", 0) if isinstance(data, dict) else 0
+    check(type(wait) is int and 0 <= wait <= 300, "wait_seconds must be an integer from 0 to 300")
+    deadline = time.monotonic() + wait
+    result = step(bus, action, data)
+    if not wait or action not in ("launch", "collect"):
+        return result
+    while result["missing"] and not result["issues"]:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or any(v in ("uncertain", "isolated") for v in result["wake"].values()):
+            break
+        time.sleep(min(2, remaining))
+        result = step(bus, "collect", data)
+    return result

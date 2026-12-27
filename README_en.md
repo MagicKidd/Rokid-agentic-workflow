@@ -1,65 +1,77 @@
-# Agentic Coding Workflow
+# Multi-agent handoffs and independent review
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Agentic-Workflow-blue.svg" alt="Agentic Workflow">
-  <img src="https://img.shields.io/badge/AI_Pair_Programming-Cursor_|_Claude-lightgrey.svg" alt="AI Pair Programming">
-</p>
+[简体中文](README.md) · [Local setup](projects/multi-agent-handoff/README_en.md) · [Team rules](projects/multi-agent-handoff/rules/team_en.md) · [Review commands](projects/multi-agent-handoff/relay/skill/review_en.md)
 
-<p align="center">
-  <b>English</b> | <a href="./README.md">简体中文</a>
-</p>
+> “Give each customer ten minutes to pick up their order after we call their number.”
 
-> A sanitized Agentic Coding workflow: thin routing rules plus reusable skills for AI-assisted coding, debugging, testing, commits, and design discussion.
+Starting a ten-minute timer sounds straightforward. What happens if a customer leaves the queue and joins again? If the timer only knows the customer ID, a callback from the first visit can cancel the second one.
 
-## Quick Start
+This framework gives teams two chances to catch mistakes before a handoff. The owner sets the goal and the scope of permission. The implementer delivers a fixed version. Two fresh sessions review it independently. The coordinator then explains **which evidence changed the decision and how the team will check the result**.
 
-```bash
-git clone --recursive https://github.com/MagicKidd/Rokid-agentic-workflow.git ~/.cursor/skills/agentic-coding-workflow
+## Where the two minutes went
+
+| Time | What the customer does | What a timer keyed by customer ID can do |
+|---|---|---|
+| 12:00 | Gets called, then leaves | Schedules expiry at 12:10 |
+| 12:02 | Rejoins and gets called again | The new pickup window should last until 12:12 |
+| 12:10 | Has had only eight minutes since the second call | The first timer can cancel the new pickup window |
+
+A possible fix is to check the call ID before expiring a reservation. An independent tester needs to show that an old timer cannot cancel the new reservation and that a single visit still expires on time. The example illustrates the decision. The offline walkthrough below tests how the team exchanges the evidence.
+
+## One candidate, two independent reviews
+
+```mermaid
+flowchart TD
+    A["Owner supplies intent and permissions"] --> B["Coordinator checks corrections and freezes the candidate"]
+    B --> C["Black-box reviewer · All shared checks"]
+    B --> D["Challenger · Independent counterexample"]
+    C -->|Relevant cases exist| E["Same reviewer · Project cases"]
+    C -->|No relevant cases| F["Coordinator checks evidence and decides"]
+    E --> F
+    D --> F
+    F --> G["Independent test · Failure and normal behavior"]
+    G -.->|Verified findings for the next round| B
+    style C fill:#dff5ed,stroke:#13795b,color:#103b30
+    style D fill:#e2edff,stroke:#3564be,color:#162c55
 ```
 
-### Cursor
+**The black-box reviewer checks for regressions.** The first pass covers all 12 shared questions. Once that report arrives, the same session receives verified cases for this project, task and stage. The pickup incident becomes a regression case. Its broader lesson is to check whether a delayed operation still applies to the current object.
 
-```bash
-mkdir -p .cursor/rules
-ln -s ~/.cursor/skills/agentic-coding-workflow/en/rules/matt-skills-core.mdc .cursor/rules/
-ln -s ~/.cursor/skills/agentic-coding-workflow/en/rules/ai-coding-protocol.mdc .cursor/rules/
-ln -s ~/.cursor/skills/agentic-coding-workflow/en/rules/design-thinking-tools.mdc .cursor/rules/
-ln -s ~/.cursor/skills/agentic-coding-workflow/en/rules/agent-continuity-protocol.mdc .cursor/rules/
+**The challenger looks for an overlooked assumption.** This session sees the approved request, design rationale, constraints and candidate. It receives neither question bank, the author's verdict, the coordinator's suspicions nor the other review. A useful counterexample explains how to trigger it, which safeguards apply and what the user would experience. An open question is a valid result.
+
+**The coordinator turns findings into a decision.** If timers already check the call ID, keep the implementation and point to the evidence. If the evidence is incomplete, assign the smallest test that can settle the question. Device behavior, live services and user experience still require their own verification.
+
+## Try the handoff in a temporary directory
+
+From the repository root, use Python 3.11 or later. The walkthrough needs no model accounts, desktop clients or background services.
+
+```sh
+cd projects/multi-agent-handoff/relay
+python3 -B -m unittest -v test_review
 ```
 
-### Claude Code / OpenCode
+The [walkthrough](projects/multi-agent-handoff/relay/test_review.py) runs the local message queue with temporary storage and synthetic sessions. The first test dispatches both reviews, collects replies, sends the project case and records a decision. The second deliberately omits one answer. A passing mention of its ID in another answer must leave the follow-up on hold.
 
-Copy `adapters/claude-code/CLAUDE.md` or `adapters/opencode/AGENTS.md` into your project root and replace `<path-to-agentic-coding-workflow>` with your local checkout path.
+## Put it to work
 
-## Current Workflow
+| Goal | Start here |
+|---|---|
+| Adopt the review method with your own tools | [Shared rules and client guides](projects/multi-agent-handoff/rules/README_en.md) |
+| Connect Codex, Claude Code, Gemini or DeepSeek Harness | [macOS setup and configuration changes](projects/multi-agent-handoff/README_en.md) |
+| Dispatch reviews, collect replies and resume interrupted work | [Review workflow](projects/multi-agent-handoff/relay/skill/review_en.md) |
+| Monitor project progress and outstanding work | [Optional Pulse dashboard](projects/multi-agent-handoff/pulse/README_en.md) |
 
-This repository now uses a Matt-style, small composable workflow:
+### When can you step away?
 
-- `matt-skills-core.mdc` only routes intent.
-- Coding tasks load focused skills such as `diagnose`, `tdd`, `to-prd`, `to-issues`, `triage`, and `improve-codebase-architecture`.
-- Non-coding design discussion is routed by `design-thinking-tools.mdc` to Superpowers thinking tools.
-- `ai-coding-protocol.mdc` only keeps guardrails such as smallest effective change, read before write, and verify before completion.
+The coordinator prepares two independent sessions in an authorized project. A foreground `review launch` can wait for replies for a bounded time. Once the system report arrives, the relay sends relevant project cases to the same reviewer. If the wait expires, `review collect` resumes the round with the original request IDs.
 
-## Structure
-
-```text
-agentic-coding-workflow/
-├── zh/                     # Chinese rules and skills
-├── en/                     # English rules and skills
-├── superpowers/            # Community Superpowers submodule
-├── adapters/               # Cursor / Claude Code / OpenCode adapters
-├── templates/              # Reusable templates
-└── docs/                   # Sync reports and showcase assets
+```mermaid
+flowchart LR
+    A["Sent"] --> B["Read by recipient"]
+    B --> C["Required replies collected"]
+    C --> D["Decision recorded"]
+    D --> E["Outcome independently tested"]
+    style E fill:#dff5ed,stroke:#13795b,color:#103b30
 ```
 
-## Sanitization Boundary
-
-Only general engineering workflow content is included: coding workflow, tests, debugging, architecture, commits, docs, research, frontend, and prompt design. Personal profiles, private links, product-specific names, private repository lists, company-specific rules, and domain-specific skills are excluded.
-
-## License and Credits
-
-This project shares reusable AI coding workflow practices. The `superpowers` directory is imported as a Git submodule and remains under its original authors' copyright.
-
-## Standalone projects
-
-- [Local multi-agent handoff](projects/multi-agent-handoff/README_en.md) — Startup rules for four clients, native session handoffs, and the Pulse monitor.
+Ordinary discussion does not dispatch work. The relay does not scan chat history. The coordinator preserves the user's words and design rationale in their original language and writes execution instructions in English. Corrections and the visible responses stay local. Reviewers receive only approved material. If late evidence changes a check, preserve the original reports and reopen the affected work in a fresh round.

@@ -1,65 +1,77 @@
-# Agentic Coding Workflow
+# 多智能体协作与独立复核
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Agentic-Workflow-blue.svg" alt="Agentic Workflow">
-  <img src="https://img.shields.io/badge/AI_Pair_Programming-Cursor_|_Claude-lightgrey.svg" alt="AI Pair Programming">
-</p>
+[English](README_en.md) · [本机接入](projects/multi-agent-handoff/README.md) · [团队规则](projects/multi-agent-handoff/rules/team.md) · [复核命令](projects/multi-agent-handoff/relay/skill/review.md)
 
-<p align="center">
-  <a href="./README_en.md">English</a> | <b>简体中文</b>
-</p>
+> “顾客叫到号以后，有十分钟来取餐。”
 
-> 一套脱敏后的 Agentic Coding 工作流：用薄规则做路由，用可复用 skills 约束 AI 编程、调试、测试、提交和设计讨论。
+实现很简单。叫号就设一个十分钟的计时器。有人退出又重新排队，第二次叫号时，第一次的计时器还在走。如果系统只记顾客编号，第二次资格就可能被旧计时器提前取消。
 
-## 快速接入
+这套框架帮团队在交接前发现这样的错误，并让下一轮自动复查已经确认的问题。你说清目标和授权范围，统筹安排分工。实现者交付一个固定版本，两个独立会话从不同方向检查它。最后由统筹说明**哪条证据改变了决定，下一步怎么验证**。
 
-```bash
-git clone --recursive https://github.com/MagicKidd/Rokid-agentic-workflow.git ~/.cursor/skills/agentic-coding-workflow
+## 先看一个会漏掉的两分钟
+
+| 时刻 | 顾客做了什么 | 用顾客编号计时会怎样 |
+|---|---|---|
+| 12:00 | 第一次叫号，随后退出 | 排定 12:10 到期 |
+| 12:02 | 重新排队后再次叫号 | 新资格应保留到 12:12 |
+| 12:10 | 距第二次叫号只有八分钟 | 如果旧计时器仍生效，新资格提前失效 |
+
+**这次怎么改**　让到期操作核对本次叫号的编号。独立测试要证明旧计时器不会取消新资格，也要证明只叫一次的顾客仍在十分钟后正常到期。这个例子是演示场景，下面的离线命令验证协作消息如何传递。
+
+## 同一个版本，两份独立判断
+
+```mermaid
+flowchart TD
+    A["负责人给出原话、设计意图和授权"] --> B["统筹核对纠偏并锁定版本"]
+    B --> C["黑箱窗 · 全部系统题"]
+    B --> D["反审窗 · 独立找反例"]
+    C -->|有相关旧错| E["同一黑箱窗 · 项目题"]
+    C -->|没有相关旧错| F["统筹核对原答，决定下一步"]
+    E --> F
+    D --> F
+    F --> G["独立测试 · 复现问题并检查正常行为"]
+    G -.->|已核实的新问题留给下一轮| B
+    style C fill:#dff5ed,stroke:#13795b,color:#103b30
+    style D fill:#e2edff,stroke:#3564be,color:#162c55
 ```
 
-### Cursor
+**黑箱窗负责防止重犯。** 先检查全部 12 道通用题，提交首答后，才会收到与当前项目、任务和阶段匹配的旧题。叫号例子会沉淀为一个具体复测场景。可以复用的经验是，旧操作晚到时，要核对它还能不能作用于当前对象。
 
-```bash
-mkdir -p .cursor/rules
-ln -s ~/.cursor/skills/agentic-coding-workflow/zh/rules/matt-skills-core.mdc .cursor/rules/
-ln -s ~/.cursor/skills/agentic-coding-workflow/zh/rules/ai-coding-protocol.mdc .cursor/rules/
-ln -s ~/.cursor/skills/agentic-coding-workflow/zh/rules/design-thinking-tools.mdc .cursor/rules/
-ln -s ~/.cursor/skills/agentic-coding-workflow/zh/rules/agent-continuity-protocol.mdc .cursor/rules/
+**反审窗负责寻找盲点。** 它拿到目标、必要原话、设计思想、边界和候选版本。它看不到题库、主笔自评、统筹猜测或另一份答卷。反例要说明怎样触发、现有保护能否阻止，以及用户会看到什么。证据不足就保留疑问。
+
+**统筹负责把意见变成选择。** 如果旧计时器已经按次隔离，指出证据并保留原实现。若还不能确定，就指定最小复验。涉及真实设备、在线服务或使用体验的判断，仍需独立实测。
+
+## 在临时目录走一遍
+
+需要 Python 3.11 或更新版本。从仓库根目录运行，无需模型账户、客户端或常驻服务。
+
+```sh
+cd projects/multi-agent-handoff/relay
+python3 -B -m unittest -v test_review
 ```
 
-### Claude Code / OpenCode
+[演示源码](projects/multi-agent-handoff/relay/test_review.py)使用临时目录和模拟会话，经过真实本地消息队列。第一个用例走完双路派发、按次收件、续发项目题和记录决定。第二个故意漏答一题，即使其他答案提到同一个词，项目卷也要等补齐后再发。
 
-复制 `adapters/claude-code/CLAUDE.md` 或 `adapters/opencode/AGENTS.md` 到你的项目根目录，并替换其中的 `<path-to-agentic-coding-workflow>`。
+## 从演示到日常工作
 
-## 当前工作流
+| 你想做的事 | 从这里开始 |
+|---|---|
+| 只采用协作方法，沿用自己的工具 | [共享规则和各客户端入口](projects/multi-agent-handoff/rules/README.md) |
+| 接入 Codex、Claude Code、Gemini 或 DeepSeek Harness | [macOS 部署说明及配置影响](projects/multi-agent-handoff/README.md) |
+| 让统筹派发、等回执和恢复中断的任务 | [阶段复核操作说明](projects/multi-agent-handoff/relay/skill/review.md) |
+| 看项目进展与未收齐的结果 | [可选的 Pulse 看板](projects/multi-agent-handoff/pulse/README.md) |
 
-本仓库已更新为 Matt-style 小型可组合 workflow：
+### 怎么知道可以离开键盘
 
-- `matt-skills-core.mdc` 只负责意图路由。
-- 编程任务按 `diagnose`、`tdd`、`to-prd`、`to-issues`、`triage`、`improve-codebase-architecture` 等 skills 执行。
-- 非编码设计讨论由 `design-thinking-tools.mdc` 路由到 Superpowers 思维工具。
-- `ai-coding-protocol.mdc` 只保留最小有效改动、先读后写、验证后收尾等护栏。
+统筹先在已授权项目中准备两个独立会话。前台调用 `review launch` 可限时等待回信。系统卷收齐后，管线把相关旧题交给原黑箱窗。超时或中断后，统筹可用 `review collect` 继续，无须重新派发整轮。
 
-## 目录结构
-
-```text
-agentic-coding-workflow/
-├── zh/                     # 中文规则与 skills
-├── en/                     # 英文规则与 skills
-├── superpowers/            # 社区 Superpowers 子模块
-├── adapters/               # Cursor / Claude Code / OpenCode 适配
-├── templates/              # 可复用模板
-└── docs/                   # 同步报告与展示资源
+```mermaid
+flowchart LR
+    A["已派发"] --> B["收件人已读"]
+    B --> C["有效回件已收齐"]
+    C --> D["统筹记录决定"]
+    D --> E["独立验证实际结果"]
+    style E fill:#dff5ed,stroke:#13795b,color:#103b30
 ```
 
-## 脱敏边界
-
-同步内容只保留通用工程方法：工作流、测试、调试、架构、提交、文档、调研、前端和 prompt 设计。个人画像、内网链接、业务项目名、私有仓库清单、公司专项规则和产品特定 skills 不进入本仓库。
-
-## 许可与致谢
-
-本项目用于共享可复用的 AI coding workflow。`superpowers` 目录通过 Git submodule 引入，版权归原作者所有。
-
-## 独立项目
-
-- [本机多模型协作管线](projects/multi-agent-handoff/README.md) — 四种客户端的启动规则、跨会话交接和 Pulse 看板。
+普通讨论不会触发派单。工具不会在后台翻阅聊天。统筹保留用户原话和设计意图，执行指令使用英文。原始纠偏和当时的公开回应留在本机，只给审核者发送获准材料。若收尾时新证据改变了题目，旧答留档，受影响的工作另开一轮。**已读、收到答卷、完成验收是三个不同的事实。**

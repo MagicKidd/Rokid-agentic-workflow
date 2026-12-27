@@ -685,6 +685,15 @@ class Bus:
                 self._views(base)
         return body
 
+    def has_read_receipt(self, state, session):
+        return any(
+            event["kind"] == "read"
+            and event.get("session") == session
+            and event.get("read_token")
+            and event.get("sha256") == state["sha256"]
+            for event in self.events(state)
+        )
+
     def reply(
         self,
         key,
@@ -711,14 +720,7 @@ class Bus:
         base = self.base(s["project"])
         with lock(base / ".lock"):
             self.recover(base)
-            events = self.events(s)
-            if not any(
-                e["kind"] == "read"
-                and e["session"] == session
-                and e.get("read_token")
-                and e["sha256"] == s["sha256"]
-                for e in events
-            ):
+            if not self.has_read_receipt(s, session):
                 raise ValueError(
                     "read the original from its addressed window before replying"
                 )

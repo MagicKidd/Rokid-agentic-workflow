@@ -7,10 +7,10 @@ description: 在 项目负责人 已授权的项目窗口里使用本机四方�
 
 ## 正式分工与交接
 
-正式分工先用 `agent-handoff review start` 补查本轮目标和纠偏，统筹按已有授权开两个独立新窗。设计交开发、实现交下一阶段前再补查。只把对应材料交给各窗。黑箱先逐项查完全部系统题，交卷后再查本项目、本任务、本阶段的旧错。反向审核独立找事实反例，不给题目、猜测、主笔自评或历史答案。收齐后统筹核对结果，安排独立复验并回录。日常讨论、小修和回信沿用原流程。
+For an authorized formal assignment or a required recheck, use launch once with two fresh independent reviewers. Preserve the user's exact words, goal and design rationale in their original language. Keep Chinese material in Chinese. Write execution instructions in English. Check for missed corrections at assignment and before handoff. Add only verified, relevant records. Keep guesses out. Collect replies until the system checklist and relevant project cases are covered. Keep both question sets away from the independent challenger. Save late evidence, reopen affected work in a fresh round and verify delivery. Do not dispatch during ordinary discussion.
 
-- 纠偏原话、当时公开回应及出处成对留在本机。区分提醒与决定。核实后只把具体输入、可观察结果和正常对照发给黑箱。合并同题，失效题退出常用清单，能跨任务复用的原因才考虑提炼进系统题。
-- 由统筹按[交接用法](review.md)调用。工具只管本机记录与分发材料。开窗、定向交付与复验仍按原渠道核实，缺少回执留待验。
+- Keep original corrections, public responses and sources together locally. Separate suggestions from decisions. Retire stale cases and merge duplicates. Send only approved task context and observable checks.
+- Use [the review workflow](review.md). Tell the user in their language what changed, how to check it and what remains open. For formal review replies, use the exact version as the summary and the report as the body. Preserve the existing LA English convention for Opus.
 
 复杂任务保留用户原话与背景、原版架构与入口，区分设计目标、专业重述和授权边界。先用最小改动验证用户可见效果，确认后再做完整验收。开发与测试分开对话，开发负责交付与修复，独立测试负责执行与复验。
 

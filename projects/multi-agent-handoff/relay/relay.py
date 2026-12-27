@@ -383,7 +383,7 @@ def main(argv=None):
     iso = sub.add_parser("isolate-interrupted")
     iso.add_argument("id")
     review = sub.add_parser("review", help="Prepare or record an independent handoff review from JSON on stdin")
-    review.add_argument("step", choices=("start", "note", "prepare", "receive", "supplement", "decide", "finish", "status"))
+    review.add_argument("step", choices=("launch", "collect", "start", "note", "prepare", "receive", "supplement", "decide", "finish", "status"))
     args = cli.parse_args(argv)
     bus = Bus(args.root)
     try:
