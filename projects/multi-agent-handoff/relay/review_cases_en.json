@@ -1,0 +1,98 @@
+[
+  {
+    "id": "scope",
+    "topic": "all",
+    "rule": "Keep the full outcome when reducing implementation effort.",
+    "example": "A team shortened a rollout by checking only one delivery channel.",
+    "input": "Which promised outcomes are covered, and which are still unverified?",
+    "criterion": "A limited pilot is fine if the remaining scope is explicit."
+  },
+  {
+    "id": "result",
+    "topic": "all",
+    "rule": "Check the last step the user experiences.",
+    "example": "A save succeeded, but reopening the document showed no change.",
+    "input": "Who determines the final outcome after an intermediate success? What if another request arrives with it?",
+    "criterion": "Keep an existing path if it already delivers the right result."
+  },
+  {
+    "id": "boundary",
+    "topic": "all",
+    "rule": "Protect adjacent behavior that should stay the same.",
+    "example": "A cleanup selected permanent records along with temporary ones.",
+    "input": "Change one condition. Which behavior should stay unchanged?",
+    "criterion": "Check intended replacements against the new goal."
+  },
+  {
+    "id": "ownership",
+    "topic": "design",
+    "rule": "Check existing responsibilities before adding another component.",
+    "example": "A new approval step blurred two existing responsibilities.",
+    "input": "Who owns the decision at the actual entry point?",
+    "criterion": "Add a capability if there is a real gap."
+  },
+  {
+    "id": "burden",
+    "topic": "design",
+    "rule": "Ask for information the contributor can reasonably provide.",
+    "example": "A form asked for itemized costs when a total would do.",
+    "input": "Would dropping a hard-to-supply field change the decision?",
+    "criterion": "Keep any precision that matters to the outcome."
+  },
+  {
+    "id": "tradeoff",
+    "topic": "design",
+    "rule": "Consider a local trade-off for a better overall result.",
+    "example": "Preserving one illustration's size forced the whole page to reflow.",
+    "input": "What does the user gain or lose with a local adjustment versus a global change?",
+    "criterion": "Do not shrink content below the point of legibility."
+  },
+  {
+    "id": "coverage",
+    "topic": "implementation",
+    "rule": "Test a different path before claiming universal coverage.",
+    "example": "The main text used a new font, but the footer kept the old one.",
+    "input": "Does an alternate entry point or older version reach the same behavior?",
+    "criterion": "A deliberate exception should stay narrowly scoped."
+  },
+  {
+    "id": "dependency",
+    "topic": "implementation",
+    "rule": "Check whether this version gets the data it needs.",
+    "example": "A design relied on a listed field that the running system never received.",
+    "input": "Trace one real input from its origin to the decision that uses it.",
+    "criterion": "Future capabilities can stay marked as unverified."
+  },
+  {
+    "id": "recovery",
+    "topic": "implementation",
+    "rule": "Identify what changes before a retry.",
+    "example": "An incomplete request kept returning to a queue that could not supply the missing information.",
+    "input": "If the result repeats, who can resolve it? When is waiting appropriate?",
+    "criterion": "Respect a deliberate pause."
+  },
+  {
+    "id": "attribution",
+    "topic": "verification",
+    "rule": "Compare the result without the extra step.",
+    "example": "Both a prompted group and an unprompted group completed the task.",
+    "input": "What changes if the same task runs without that step?",
+    "criterion": "Report the observation without attributing gains when there is no comparison."
+  },
+  {
+    "id": "measurement",
+    "topic": "verification",
+    "rule": "Separate a product issue from a simulation error.",
+    "example": "A simulated order looked late. The test clock and the submission time needed checking.",
+    "input": "Where do the recorded input and actual output first diverge?",
+    "criterion": "The harness and the product can both be wrong."
+  },
+  {
+    "id": "cost",
+    "topic": "verification",
+    "rule": "Prefer the least costly evidence that answers the question.",
+    "example": "A status check took repeated screenshots when one state read would suffice.",
+    "input": "Which decisions need a visual observation and which need a receipt?",
+    "criterion": "A visible result still needs to be seen."
+  }
+]

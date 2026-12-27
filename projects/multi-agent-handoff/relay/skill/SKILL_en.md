@@ -18,3 +18,13 @@ Recipients read the original with `read <message-id>` and reply with `reply <mes
 Discuss mode supports isolated read-only review through source/list/glob/grep and hides other first-round reviews. Work mode permits authorized project actions. Only work turns can enter a busy desktop Codex queue; keep isolated discuss reviews in a suitable independent session. Specify subsequent rounds explicitly. Additional rounds above three or more than 24 requests on a topic need an extension reason.
 
 DeepSeek uses the native project, bind, send, inbox, read, reply and status tools. Claude's foreground hook reports replies. For uncertain delivery query status by the original ID. Isolate an interrupted turn only after verifying its original process has exited.
+
+## Review at formal handoff
+
+An authorized coordinator checks for outstanding corrections, then opens two fresh conversations through the existing client. Before design or implementation changes hands, check the record again. Have the black-box reviewer submit a general assessment before receiving relevant project cases. Give the independent challenger the candidate and its goal, without the test bank, suggested diagnoses, historical answers or peer judgments. Collect the evidence, decide what to change, and have an independent tester verify the outcome. Keep routine work lightweight.
+
+Use the [review guide](review_en.md) for the local command. Keep the original request and the model's visible response locally. Send reviewers only their own material. Retire outdated cases and merge duplicates. Promote a lesson to the shared bank only when it applies beyond the original task.
+
+Keep the original request, context, architecture and entry points distinct from the design goal, professional restatement and authorization. Check the visible effect with a small change before full acceptance. Use separate development and test conversations. The developer delivers and fixes. The independent tester runs and verifies.
+
+Use natural Los Angeles English for all messages to and from Opus. Preserve essential quotations and technical identifiers accurately.

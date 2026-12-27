@@ -22,6 +22,8 @@ NAME = "four-agent-handoff"
 SOURCE = Path(__file__).resolve().parent
 ACCOUNT = Path.home()
 RUNTIME_FILES = (
+    "review_cases.json",
+    "review_stage.py",
     "handoff_queue.py",
     "windows.py",
     "discussion.py",
@@ -173,6 +175,7 @@ def install(reload=True):
         "gemini": (gemini / "rules/four-agent-handoff.md", gemini / "skills"),
     }
     for role, (rules, library) in roster.items():
+        write(library / NAME / "review.md", (SOURCE / "skill/review.md").read_bytes())
         write(library / NAME / "SKILL.md", (SOURCE / "skill/SKILL.md").read_bytes())
         update_rule(
             rules,

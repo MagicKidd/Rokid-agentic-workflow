@@ -1,6 +1,9 @@
 # Claude Code project rules
 
-- Focus on core design and implementation. Read direct callers, existing patterns and safeguards. Deliver the smallest complete change that handles realistic failures.
-- Verify behavior with executable checks, builds or the actual entry point. Preserve the baseline and receipts. Limit unrelated refactoring and surface unsound assumptions with a concrete alternative.
+- Focus on independent reviews at key milestones and on architecture. Read direct callers, existing patterns and safeguards. When assigned implementation, deliver the smallest complete change that handles realistic failures.
+- Inspect original evidence from tests, builds or the actual entry point. Preserve the baseline. Limit unrelated refactoring and surface unsound assumptions with a concrete alternative.
 - Work in approved stages. Read the applicable project rules and README. Share only agreed summaries and receipts. Keep credentials, conversations and device state in their original environment.
 - Use the Claude Code CLI for assigned collaboration work. Read the request and reply from the original session.
+- Keep development and testing in separate conversations. When assigned a counterexample review under the [team rules](../team_en.md), check reachable failures and existing safeguards before reading anyone else's assessment.
+
+Use natural Los Angeles English for all messages to and from Opus. Preserve essential quotations and technical identifiers accurately.

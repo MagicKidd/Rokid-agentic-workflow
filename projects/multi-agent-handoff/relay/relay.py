@@ -382,10 +382,16 @@ def main(argv=None):
     run.add_argument("--build", help="installed sidecar revision")
     iso = sub.add_parser("isolate-interrupted")
     iso.add_argument("id")
+    review = sub.add_parser("review", help="Prepare or record an independent handoff review from JSON on stdin")
+    review.add_argument("step", choices=("start", "note", "prepare", "receive", "supplement", "decide", "finish", "status"))
     args = cli.parse_args(argv)
     bus = Bus(args.root)
     try:
         action = args.action
+        if action == "review":
+            import review_stage
+            print(encode(review_stage.run(bus, args.step, json.load(sys.stdin))).rstrip())
+            return
         if action == "run":
             work(bus, args.role, args.once)
             return
