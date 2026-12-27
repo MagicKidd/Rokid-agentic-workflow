@@ -205,6 +205,9 @@ def handle(state, owner, action, data):
                       project_count=len(jobs.get("project", {}).get("questions", [])))
         packet.update(fields(s["brief"], "original", "idea", "instruction"))
         packet["request"] = (
+            "Keep approved project checks in scope even when you stage the retest. "
+            "This is a proposal. Claim a recorded decision only after a successful finish receipt. "
+            "If evidence changes, save it and reopen review before deciding. "
             "State which review finding changed your next action, or why the evidence supports keeping it. "
             "Compare a concrete local alternative that relaxes one assumed constraint against the broader "
             "change under identical inputs. Name the affected part and exactly what would change. "
