@@ -488,6 +488,7 @@ class Bus:
         reason=None,
         key=None,
         decision=False,
+        review_return=False,
     ):
         if to not in ROLES or to == role or mode not in ("work", "discuss"):
             raise ValueError("invalid recipient or mode")
@@ -533,6 +534,7 @@ class Bus:
                 reason,
                 key,
                 decision=decision,
+                review_return=review_return,
                 model=model,
                 effort=effort,
             )
@@ -553,6 +555,7 @@ class Bus:
         summary=None,
         decision=False,
         decline=False,
+        review_return=False,
         model=None,
         effort=None,
     ):
@@ -579,6 +582,8 @@ class Bus:
             intent["model"] = model
         if effort is not None:
             intent["effort"] = effort
+        if review_return:
+            intent["review_return"] = True
         all_rows = self._states(base)
         if (base / "topics" / topic / "RECOVERY.md").exists():
             raise ValueError(
@@ -698,6 +703,19 @@ class Bus:
             for event in self.events(state)
         )
 
+    def read_turn_reply(self, turn, project, role, session):
+        if turn["project"] != project or turn.get("kind") == "request":
+            return None
+        state = self.find(turn["id"])
+        if (
+            state["kind"] == "reply"
+            and state["project"] == project
+            and (state["to"], state["target"]["session_id"]) == (role, session)
+            and self.has_read_receipt(state, session)
+        ):
+            return state
+        return None
+
     def reply(
         self,
         key,
@@ -738,6 +756,8 @@ class Bus:
                 ):
                     raise ValueError("expected a nonempty Markdown artifact")
             reply_id = str(uuid.uuid5(uuid.UUID(s["id"]), "reply"))
+            # Only the original formal review requests a work return.
+            resume = s["intent"].get("review_return") is True
             return self._post(
                 base,
                 s["target"],
@@ -745,7 +765,7 @@ class Bus:
                 summary
                 + ("\n\n" + body if body and body.strip() != summary.strip() else ""),
                 s["topic"],
-                s["mode"],
+                "work" if resume else s["mode"],
                 s["round"],
                 None,
                 reply_id,
@@ -753,6 +773,7 @@ class Bus:
                 artifact,
                 summary,
                 decline=decline,
+                review_return=resume,
             )
 
     def snapshot(self, base):

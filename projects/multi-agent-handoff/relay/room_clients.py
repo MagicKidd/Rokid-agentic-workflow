@@ -585,6 +585,8 @@ def notice(s, *, foreground_cli=False):
         read = f"调用 mcp__{server}__read，id={s['id']}"
         reply = f"完成本轮授权工作后调用 mcp__{server}__reply"
     action = read + ("；" + reply if s["kind"] == "request" else "，只需收阅")
+    if s["kind"] == "reply" and s["intent"].get("review_return"):
+        action = read + "，原统筹按已有授权接续审核"
     snippet = (s.get("summary") or body).strip().splitlines()[0][:100]
     # For managed reviews use the scoped tools only. The notice itself grants no send authority.
     return f"{s['project']} · {s['topic']} · {s['from']} → {s['to']} · {snippet}\n原件 {s['path']} ｜ {action}。"

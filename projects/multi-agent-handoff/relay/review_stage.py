@@ -3,6 +3,7 @@ import json
 import os
 import re
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from uuid import uuid4
 
@@ -199,6 +200,8 @@ def handle(state, owner, action, data):
         else:
             current = dict(current, corrects=current["request"], request=str(uuid4()),
                            rejected_reply=data["rejected_reply"])
+            if reason := s.get("feedback", {}).get(role):
+                current["brief"] += " Correction: " + reason
             s.setdefault("supplements", {})[role] = current
         return dict(next_job=current)
     if action == "receive":
@@ -274,7 +277,7 @@ def destinations(bus, project, windows, role):
     return targets
 
 
-def advance(bus, project, role, owner, state, path, action, data):
+def advance(bus, project, role, owner, state, path, action, data, cwd):
     """One durable assignment. Replays use the same addressed request IDs."""
     scope = fields(data, "task", "stage", "round")
     if action == "launch":
@@ -308,8 +311,8 @@ def advance(bus, project, role, owner, state, path, action, data):
         body = encode(job).strip()
         sent = messages.get(rid)
         if sent is None:
-            sent = bus.send(role, owner, Path.cwd(), target, body, project=project,
-                            topic=topic, key=rid, to_session=sid, mode="discuss")
+            sent = bus.send(role, owner, cwd, target, body, project=project,
+                            topic=topic, key=rid, to_session=sid, mode="discuss", review_return=True)
         check(sent["source"]["session_id"] == owner and sent["target"]["session_id"] == sid
               and sent["to"] == target and sent["mode"] == "discuss"
               and sent["intent"]["body"] == digest(body), "review delivery mismatch")
@@ -323,18 +326,26 @@ def advance(bus, project, role, owner, state, path, action, data):
         check(reply["source"]["session_id"] == sid and reply["from"] == target
               and reply["target"]["session_id"] == owner and reply["to"] == role,
               "wrong reply window")
-        raw = bus.read(reply["id"], role, owner, Path.cwd())
+        raw = bus.read(reply["id"], role, owner, cwd)
         version, _, text = raw.partition("\n")
         text = text.strip()
         missing = [q["id"] for q in job.get("questions", [])
                    if not re.search(r"(?m)^[ \t]*(?:[-*] )?\[" + re.escape(q["id"])
                                     + r"\][ \t]+\S", text)]
         if reply["declined"] or version != job["version"] or not text or missing:
+            if reply["declined"]:
+                reason = "review declined: read the reply and supply missing evidence in a fresh round"
+            elif version != job["version"]:
+                reason = "Use the exact version as the summary and resend the complete report."
+            elif not text:
+                reason = "The report body was empty. Resend the complete report."
+            else:
+                reason = ("Resend the full report. Start each missing line with [ID], a space "
+                          "and a finding. Missing or unreadable IDs: " + ", ".join(missing))
             if s.setdefault("rejected", {}).get(name) != reply["id"]:
                 s["rejected"][name] = reply["id"]
+                s.setdefault("feedback", {})[name] = reason
                 write(path, encode(state))
-            reason = ("review declined: read the reply and supply missing evidence in a fresh round"
-                      if reply["declined"] else "check version, body and question coverage")
             issues[name] = dict(rejected_reply=reply["id"], missing_ids=missing, reason=reason)
             continue
         handle(state, owner, "receive", dict(scope, role=name, request=rid,
@@ -346,19 +357,75 @@ def advance(bus, project, role, owner, state, path, action, data):
     return result
 
 
+def storage(bus, project):
+    # Keep private corrections out of shared messages, repository and client logs.
+    return Path.home() / ".local/state/four-agent-handoff" / digest(str(bus.root)) / project
+
+
+def check_coordinator(bus, project, role, owner):
+    turn = bus.active(role, owner)
+    managed = os.environ.get("RELAY_MANAGED_TURN")
+    if not turn and not managed:
+        return
+    check(turn and turn["mode"] == "work" and (not managed or turn["id"] == managed),
+          "use a coordinator window outside a controlled turn")
+    reply = bus.read_turn_reply(turn, project, role, owner)
+    check(reply and reply["mode"] == "work", "read the addressed work reply first")
+
+
+def matches(s, owner, reply):
+    return (s["owner"] == owner and "routes" in s
+            and reply["topic"] == "review-" + s["slots"]["blackbox"]
+            and any(active_job(s, name)["request"] == reply["in_reply_to"]
+                    for name in s["jobs"] if name != "project" or "blackbox" in s["answers"]))
+
+
+def resume_report(bus, reply, role, owner, cwd):
+    """Normal owner read. Reuse collection, never manufacture a decision."""
+    project = reply["project"]
+    base = storage(bus, project)
+    path = physical(base / "review.json")
+    try:
+        check_coordinator(bus, project, role, owner)
+        with lock(base / "review.lock"):
+            state = load(path)
+            for key, s in state["stages"].items():
+                if matches(s, owner, reply):
+                    break
+            else:
+                return "No matching active review. Do not advance.\n\n"
+            if "closure" in s:
+                return "Decision already recorded. Do not repeat the handoff.\n\n"
+            scope = dict(zip(("task", "stage", "round"), json.loads(key)))
+            status = advance(bus, project, role, owner, state, path, "collect", scope, cwd)
+    except (ValueError, OSError) as exc:
+        return f"Review paused. Do not advance. {exc}\n\n"
+    info = json.dumps(dict(scope=scope, status=status), ensure_ascii=False)
+    if status["issues"]:
+        action = ("Check the original first. For a format error use review supplement once "
+                  "with scope, role and rejected_reply, then review collect. Resolve missing "
+                  "evidence separately. Do not release.")
+    elif status["missing"]:
+        action = "Wait for remaining reports. They return here automatically."
+    else:
+        action = ("Run agent-handoff review decide with this scope on stdin. Check the evidence, "
+                  "then record your decision and verification with review finish. "
+                  "Continue only authorized work after a successful receipt.")
+    return "Review return (not part of the report)\n" + info + "\n" + action + "\n\n"
+
+
 def step(bus, action, data):
     check(isinstance(data, dict) and action in ACTIONS, "review input must be a JSON object")
     role, owner = identity()
-    check(not os.environ.get("RELAY_MANAGED_TURN") and not bus.active(role, owner), "use a coordinator window outside a controlled turn")
     project = bus.locate(Path.cwd(), data.get("project"))
-    # Keep private corrections out of shared messages, repository and client logs.
-    base = Path.home() / ".local/state/four-agent-handoff" / digest(str(bus.root)) / project
+    check_coordinator(bus, project, role, owner)
+    base = storage(bus, project)
     path = physical(base / "review.json")
     with lock(base / "review.lock"):
         state = load(path) if path.exists() else {"history": {}, "stages": {}}
         try:
             if action in ("launch", "collect"):
-                return advance(bus, project, role, owner, state, path, action, data)
+                return advance(bus, project, role, owner, state, path, action, data, Path.cwd())
             if action == "receive":
                 handle(state, owner, "status", data)
                 check("routes" not in stage_for(state, fields(data, "task", "stage", "round")),
@@ -376,10 +443,27 @@ def run(bus, action, data):
     """Keep foreground collection bounded. Never sleep under a review or bus lock."""
     wait = data.get("wait_seconds", 0) if isinstance(data, dict) else 0
     check(type(wait) is int and 0 <= wait <= 300, "wait_seconds must be an integer from 0 to 300")
+    if not wait or action not in ("launch", "collect"):
+        return step(bus, action, data)
+    role, owner = identity()
+    # A delivered owner turn already has a driver. Let the next reply wake it.
+    if bus.active(role, owner) or os.environ.get("RELAY_MANAGED_TURN"):
+        return step(bus, action, data)
+    base = bus.base(bus.locate(Path.cwd(), data.get("project")))
+    # Reuse dispatch's per-window lock. Other windows and ordinary queue writes
+    # stay live. A late reply remains queued when this process exits.
+    with ExitStack() as held:
+        try:
+            held.enter_context(lock(base / ".dispatch" / owner, blocking=False))
+        except BlockingIOError:
+            # Another delivery is in progress. Do one pass without waiting.
+            return step(bus, action, data)
+        return foreground(bus, action, data, wait)
+
+
+def foreground(bus, action, data, wait):
     deadline = time.monotonic() + wait
     result = step(bus, action, data)
-    if not wait or action not in ("launch", "collect"):
-        return result
     while result["missing"] and not result["issues"]:
         remaining = deadline - time.monotonic()
         if remaining <= 0 or any(v in ("uncertain", "isolated") for v in result["wake"].values()):

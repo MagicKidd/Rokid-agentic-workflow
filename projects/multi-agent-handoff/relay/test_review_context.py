@@ -120,5 +120,84 @@ class ReviewContext(TestCase):
             read(blocked, ok=False)
 
 
+    def managed_reply(self, key):
+        path = self.bus.base("demo") / ".turns" / self.lead
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps(dict(id=key, project="demo", session=self.lead,
+                                        mode="work", kind="reply")))
+        os.environ["RELAY_MANAGED_TURN"] = key
+
+    def test_rejected_return_can_send_one_correction(self):
+        ids = self.step("launch", **self.brief)["delivery"]
+        self.cli("reverse", "read", ids["reverse"])
+        reply = self.bus.reply(ids["reverse"], "codex", self.windows["reverse"],
+                               self.cwd, "wrong", body="Check the version.")
+        self.assertEqual(reply["mode"], "work")
+        self.managed_reply(reply["id"])
+        with self.assertRaises(ValueError):
+            self.step("collect")
+        result = self.cli("lead", "read", reply["id"])
+        self.assertIn(b"rejected_reply", result)
+        fix = self.step("supplement", role="reverse", rejected_reply=reply["id"])["next_job"]
+        self.assertNotEqual(fix["request"], ids["reverse"])
+        self.assertIn("Correction: Use the exact version", fix["brief"])
+        for _ in range(2):
+            self.assertEqual(self.step("collect")["delivery"]["reverse"], fix["request"])
+        self.assertEqual(self.bus.find(fix["request"])["mode"], "discuss")
+        self.assertEqual(len(self.bus.snapshot(self.bus.base("demo"))), 4)
+        with self.assertRaises(ValueError):
+            self.step("decide")
+
+    def test_correction_identifies_missing_findings_without_leaking_answers(self):
+        ids = self.step("launch", **self.brief)["delivery"]
+        sid = self.windows["blackbox"]
+        job = json.loads(self.cli("blackbox", "read", ids["blackbox"], "--raw"))
+        lines = [f"[{q['id']}] Checked." for q in job["questions"]]
+        key = job["questions"][-1]["id"]
+        partial = "\n".join(lines[:-1] + [f"[{key}]"])
+        reply = self.bus.reply(ids["blackbox"], "codex", sid, self.cwd, "r1", body=partial)
+        self.managed_reply(reply["id"])
+        self.cli("lead", "read", reply["id"])
+        fix = self.step("supplement", role="blackbox", rejected_reply=reply["id"])["next_job"]
+        self.step("collect")
+        job2 = json.loads(self.cli("blackbox", "read", fix["request"], "--raw"))
+        self.assertEqual(job2["questions"], job["questions"])
+        self.assertTrue(job2["brief"].endswith("Missing or unreadable IDs: " + key))
+        self.assertNotIn("Checked.", job2["brief"])
+        self.bus.reply(fix["request"], "codex", sid, self.cwd, "r1", body="\n".join(lines))
+        self.assertEqual(self.step("collect")["received"], ["blackbox"])
+
+    def test_overlapping_reports_resume_and_seal_once(self):
+        ids = self.step("launch", **self.brief)["delivery"]
+        def answer(role):
+            job = json.loads(self.cli(role, "read", ids[role], "--raw"))
+            report = "\n".join(f"[{q['id']}] Checked." for q in job.get("questions", []))
+            return self.bus.reply(ids[role], "codex", self.windows[role], self.cwd,
+                                  "r1", body=report or "Check assumptions.")["id"]
+        first = answer("reverse")
+        self.managed_reply(first)
+        self.assertIn(b"Review return", self.cli("lead", "read", first))
+        second = answer("blackbox")
+        self.assertTrue(self.cli("lead", "read", second, "--raw").startswith(b"r1\n"))
+        self.assertIn("blackbox", self.step("status")["missing"])
+        self.assertIn(b"review decide", self.cli("lead", "read", second))
+        self.assertEqual(len(self.step("decide")["answers"]), 2)
+        self.assertTrue(self.step("finish", decision="Retest.", verification="Read.")["recorded"])
+        self.assertIn(b"already recorded", self.cli("lead", "read", first))
+
+    def test_foreground_and_dispatch_share_one_window_lock(self):
+        path = self.bus.base("demo") / ".dispatch" / self.lead
+        def interrupt(_):
+            with self.assertRaises(BlockingIOError):
+                with review_stage.lock(path, blocking=False):
+                    self.fail("dispatch could interrupt the wait")
+            raise InterruptedError
+        with patch.object(review_stage.time, "sleep", interrupt), self.assertRaises(InterruptedError):
+            self.step("launch", **self.brief, wait_seconds=2)
+        with review_stage.lock(path, blocking=False), patch.object(review_stage.time, "sleep") as sleep:
+            self.assertTrue(self.step("collect", wait_seconds=2)["missing"])
+            sleep.assert_not_called()
+
+
 if __name__ == "__main__":
     main()

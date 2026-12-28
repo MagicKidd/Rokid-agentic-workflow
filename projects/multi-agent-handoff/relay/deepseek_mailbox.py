@@ -51,7 +51,12 @@ FIELDS = {
 SCOPED = ("read", "reply", "list", "glob", "grep", "source")
 
 
-def tools_for(scope=None):
+def review_return(state):
+    return bool(state and state["kind"] == "reply" and state["mode"] == "work"
+                and state["intent"].get("review_return"))
+
+
+def tools_for(scope=None, *, coordinator=False):
     return [
         {
             "name": name,
@@ -69,13 +74,13 @@ def tools_for(scope=None):
             },
         }
         for name, (props, required) in FIELDS.items()
-        if scope is None or name in SCOPED
+        if scope is None or name in SCOPED or (coordinator and name == "send")
     ]
 
 
 def call(bus, name, args, role, session, cwd, scope=None):
     if name not in FIELDS or (
-        scope and (name not in SCOPED or args.get("id") != scope)
+        scope and name != "send" and (name not in SCOPED or args.get("id") != scope)
     ):
         raise ValueError("tool is outside this turn's scope")
     fields, required = FIELDS[name]
@@ -118,11 +123,21 @@ def call(bus, name, args, role, session, cwd, scope=None):
                     else bus.status(s)["read"]
                 )
             ]
-        if os.environ.get("RELAY_MANAGED_TURN") or bus.active(role, session):
-            raise ValueError(
-                "an incoming turn may only reply; a new send needs a separate user request"
-            )
-        body = body_arg(args, load(base / "PROJECT.json"), cwd)
+        turn = bus.active(role, session)
+        managed = os.environ.get("RELAY_MANAGED_TURN")
+        reply = None
+        if turn or managed or scope:
+            if (turn and turn["mode"] == "work"
+                    and (not managed or managed == turn["id"])
+                    and (not scope or scope == turn["id"])):
+                reply = bus.read_turn_reply(turn, p, role, session)
+            if not review_return(reply):
+                raise ValueError("an incoming turn may only reply")
+            from review_stage import matches, storage
+            stages = load(storage(bus, p) / "review.json")["stages"]
+            if not any("closure" in s and matches(s, session, reply) for s in stages.values()):
+                raise ValueError("record the decision before an authorized follow-up")
+        body = body_arg(args, load(base / "PROJECT.json"), cwd, reply, bus if reply else None)
         return bus.send(
             role,
             session,
@@ -153,6 +168,9 @@ def call(bus, name, args, role, session, cwd, scope=None):
         body = bus.read(state["id"], role, session, cwd)
         if "offset" in args or "limit" in args:
             return body[offset:offset + limit]
+        if not args.get("raw") and review_return(state):
+            from review_stage import resume_report
+            return resume_report(bus, state, role, session, cwd) + body
         if args.get("raw") or state["kind"] != "request":
             return body
         if len(body) > 8000:
@@ -234,7 +252,7 @@ def serve(bus, role, scope=None):
                 "serverInfo": {"name": "four-agent-handoff", "version": "3.1"},
             }
         elif method == "tools/list":
-            result = {"tools": tools_for(scope)}
+            result = {"tools": tools_for(scope, coordinator=review_return(state))}
         elif method == "tools/call":
             try:
                 addr = state["target"]["session_id"] if state else identity(role)[1]
@@ -290,6 +308,7 @@ if __name__ == "__main__":
     parser.add_argument("--tools", action="store_true")
     args = parser.parse_args()
     if args.tools:
-        print(json.dumps(tools_for(args.scope)))
+        state = Bus(args.root).find(args.scope) if args.scope else None
+        print(json.dumps(tools_for(args.scope, coordinator=review_return(state))))
     else:
         serve(Bus(args.root), args.role, args.scope)
