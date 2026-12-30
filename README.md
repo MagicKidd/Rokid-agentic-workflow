@@ -1,123 +1,138 @@
 <p align="center">
-  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="#1-four-model-specific-engineering-rule-files-standalone">4-Model Rules</a> · <a href="#2-separate-sessions-for-coding-and-review">Separate Review Sessions</a> · <a href="#3-automated-macos-handoffs--pulse-status-panel">macOS Bus &amp; Pulse</a> · <a href="#scope--known-limitations">Scope &amp; Limitations</a>
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="#pick-the-layer-that-fits-your-setup">Quick Start</a> · <a href="#1-four-model-specific-engineering-rule-files">4-Model Rules</a> · <a href="#2-split-coding-and-review-into-separate-sessions">Split-Session Review</a> · <a href="#3-automated-macos-coordination--pulse-monitor">macOS Bus &amp; Pulse</a> · <a href="#scope--known-limitations">Limitations</a>
 </p>
 
 # Agentic Coding Workflow
 
-**Concrete engineering rules for individual AI coding clients, plus local macOS automation to split coding and code review across separate sessions without manual copy-pasting.**
+**Enforce production-grade engineering discipline and context-isolated code review across AI coding agents.**
 
-Using AI coding agents on real, multi-file codebases usually hits three practical problems:
-1. **Default prompts leave risky engineering habits unchecked**: agents modify existing locks or default configs without checking what they protect, scatter defensive null checks and single-use helper functions everywhere, or treat green mock unit tests as proof that production works.
-2. **An AI session reviewing its own code shares its own blind spots**: when coding, testing, and code review happen inside the same chat context, the model evaluates the diff under the exact assumptions it made while writing the bug.
-3. **Using multiple models together turns you into a human clipboard router**: running Codex for implementation, Claude Opus for architectural review, and Gemini for coordination normally means manually copying code and replies across windows—and accidentally pasting one model’s explanation into another window biases the review.
+Relying on default prompts and a single chat window for real software projects quickly turns into a firefighting loop: agents alter existing safeguards or defaults without checking what they protect, scatter defensive null checks and tiny helpers, weaken test assertions to force green runs, and miss their own blind spots whenever the session that wrote the code also reviews it. This repository open-sources three **independently usable** layers:
 
-This repository breaks our daily multi-model setup into **three standalone layers** you can adopt independently or together:
+- **Constrain a single coding agent’s engineering habits** — Dedicated startup rule files for **Codex, Claude Code, Gemini, and DeepSeek**, matched to each model’s strengths and recurring failure patterns (plain Markdown; drop into any repo standalone).
+- **Physically separate coding from code review** — Isolate the author session from a two-stage black-box check (12 observable criteria + project regressions) and a zero-rubric adversarial pass so hidden edge cases aren’t rubber-stamped.
+- **Coordinate four models as one team on macOS** — Keep each model inside its official native client (reusing your existing client logins and subscriptions with zero third-party proxy APIs) while a local file bus enforces `sent → read → complete reports → decided → retested` and `Pulse` polls project & message status every 5 seconds.
 
-| What you can use it for | Requirements | How to start |
-| --- | --- | --- |
-| **1. Put concrete engineering rules on a single coding agent**<br>Separate `AGENTS.md` / `CLAUDE.md` rule files written for **Codex, Claude Code, Gemini, and DeepSeek** | Plain Markdown; works on any OS and with any single client | Copy the rule file for your client into your repository (see [comparison & verbatim excerpts](#1-four-model-specific-engineering-rule-files-standalone)) |
-| **2. Add a structured split-session review workflow**<br>Self-contained skill separating the author session from two read-only review sessions (includes all 12 black-box checks + zero-rubric adversarial pass) | Any client supporting `SKILL.md` directories | `npx skills add MagicKidd/agentic-coding-workflow` (installs [`skills/multi-agent-handoff/SKILL.md`](skills/multi-agent-handoff/SKILL.md)) |
-| **3. Connect four native clients on one Mac without copy-pasting**<br>Local file bus that routes tasks, launches isolated review sessions, and updates the `Pulse` status panel every 5 s | macOS, Python 3.11+, Node.js 22, authenticated local clients (back up user configs first) | Run the 10-second offline review-queue walkthrough first (Python stdlib only, temp dir only):<br>`git clone --depth 1 https://github.com/MagicKidd/agentic-coding-workflow.git && python3 -B -m unittest discover -v -s agentic-coding-workflow/projects/multi-agent-handoff/relay -p "test_review.py"`<br>Full macOS setup: [`projects/multi-agent-handoff/README_en.md`](projects/multi-agent-handoff/README_en.md) |
-
-[![Same-session self-review vs. separate sessions for coding and code review](docs/assets/hero-workflow-demo.gif)](docs/assets/hero-workflow-demo.mp4)
+[![Same-session self-review missing a state-reentry bug vs. model-specific rules and isolated review sessions](docs/assets/hero-workflow-demo.gif)](docs/assets/hero-workflow-demo.mp4)
 
 <p align="center">
-  <a href="docs/assets/hero-workflow-demo.mp4">1600×900 MP4</a> · <a href="projects/multi-agent-handoff/rules/README_en.md">Rule loading guide</a> · <a href="projects/multi-agent-handoff/relay/skill/review_en.md">Review CLI commands</a> · <a href="projects/multi-agent-handoff/relay/test_review.py">Offline queue test source</a>
+  <a href="docs/assets/hero-workflow-demo.mp4">Watch 1600×900 HD MP4</a> · <a href="projects/multi-agent-handoff/rules/README_en.md">4-Model Rule Directory</a> · <a href="projects/multi-agent-handoff/relay/review_cases_en.json">12 Black-Box Checks JSON</a> · <a href="projects/multi-agent-handoff/README_en.md">macOS Setup Guide</a>
 </p>
 
 ---
 
-## 1. Four Model-Specific Engineering Rule Files (Standalone)
+## Pick the Layer That Fits Your Setup
 
-Mainstream coding models differ significantly in token cost, long-horizon implementation depth, refactoring aggressiveness, and how readily they guess when facts are missing. Using one generic *"write clean code"* prompt across every client wastes high-cost reasoning quota on mechanical edits and fails to block model-specific failure patterns.
+You do not need to install the whole stack. Start with the lightest layer that solves your bottleneck:
 
-[`projects/multi-agent-handoff/rules/`](projects/multi-agent-handoff/rules/README_en.md) provides four anonymized rule configurations exported from a real workstation setup:
-
-![Overview of the four client-specific rule files and the specific behaviors they constrain](docs/assets/four-agent-rules.svg)
-
-| Client & Model | What It Is Assigned To Do | Client-Specific Behaviors Constrained by the File | Rule Files (Click to Read) |
-| --- | --- | --- | --- |
-| **Codex**<br>OpenAI models | Complex design execution, mainline implementation, and bug fixes | • **Validate at trust boundaries; keep cohesive functions intact**: validate external data at trust boundaries while relying on types and established invariants internally (no speculative low-probability guards or blanket `try/catch`); keep single-call cohesive logic in place instead of splitting tiny helpers.<br>• **Audit test-gaming shortcuts**: when reviewing contributions, trace real call paths for weakened assertions, fixture-specific shortcuts, swallowed failures, or undocumented default changes.<br>• **Two mandatory pre-delivery checks**: ① *Engineering Cybernetics* (can a transient single-component fault permanently wedge self-recovery, or was heavy validation placed on a non-bottleneck?) ② *First Principles* (real production risk vs. test-fixture illusion). | [Personal `AGENTS_en.md`](projects/multi-agent-handoff/rules/personal/codex/AGENTS_en.md)<br>[Project Startup](projects/multi-agent-handoff/rules/codex/AGENTS_en.md) |
-| **Claude Code**<br>Claude Opus | Architectural gates, core design, and adversarial review | • **Work directly in the main session; leave healthy code alone**: avoid spawning subagents unless parallel read-only research or strict context isolation is needed; do not refactor healthy, unrelated code (flag adjacent ideas in one sentence for user decision).<br>• **Read direct callers first & challenge faulty premises early**: inspect target files, direct callers, and hidden invariants before editing; push back on shaky premises or over-engineered interfaces before writing code (and verify reachable counterexamples first during adversarial review).<br>• **Strict credential, outbound & raw-output discipline**: never migrate legacy tokens/hooks or plaintext credential stores; obtain explicit confirmation before any outbound data transfer; verify against uncompressed raw command output and never simulate tool success. | [Personal `CLAUDE_en.md`](projects/multi-agent-handoff/rules/personal/claude/CLAUDE_en.md)<br>[Project Startup](projects/multi-agent-handoff/rules/claude/CLAUDE_en.md) |
-| **Gemini**<br>Antigravity | Project coordination, cross-layer debugging, and runtime provenance | • **Verify cross-layer suspects on the active call path**: check architecture boundaries, omitted config fields that default to enabled, silent proxies/middleware/hooks, and port/lock contention—confirming a suspect sits on the active call path before blaming it.<br>• **Self-check local facts before asking the user**: scan every outgoing question and verify facts checkable in code, configs, lockfiles, manifests, Git history, or logs locally, without browsing restricted data outside the project.<br>• **Scoped handoffs & runtime provenance**: break assignments down by delivery/verification boundaries and record log-verified `channel · model · effort` metadata per task on status boards. | [Personal `engineering-habits_en.md`](projects/multi-agent-handoff/rules/personal/gemini/engineering-habits_en.md)<br>[Project Startup](projects/multi-agent-handoff/rules/gemini/engineering_en.md) |
-| **DeepSeek Harness**<br>DeepSeek models | Assigned rule checks, handoff audits, and gap verification (reviewed by Codex) | • **Tag every claim by evidence tier & leave unknowns blank**: label judgments as `measured / receipt / self-reported / inferred` alongside independence limits (author, reports seen, blind status); mark missing proof `unverified` with recovery conditions instead of guessing.<br>• **Report clean states plainly**: inspect thoroughly, but when no defect exists, say so directly and keep extra suggestions under `non-blocking` rather than inventing nitpicks.<br>• **Controlled assignment & directory fence**: accept tasks only when explicitly assigned by the lead, and never browse outside the current task folder just to clear open questions. | [Personal `AGENTS_en.md`](projects/multi-agent-handoff/rules/personal/deepseek/AGENTS_en.md)<br>[Project Startup](projects/multi-agent-handoff/rules/deepseek/AGENTS_en.md) |
-
-If you only use one coding client, download its personal rule template directly (note: exported files retain anonymized `<skills_dir>` placeholders, example model IDs, and an internal English-style preference line that you can trim for your environment):
+**1. You mainly use one AI coding tool and want tighter code changes, intact safeguards, and honest verification reports (Cross-platform · Zero install)**
+Drop the personal rule file written for your client into your repository (§1–§3.1 work out of the box; trim optional local skill/tool paragraphs at the end to fit your setup—see the [four-model breakdown & verbatim excerpts](#1-four-model-specific-engineering-rule-files) below):
 ```sh
-# Example: copy Codex's AGENTS.md or Claude Code's CLAUDE.md into your current repo
+# Download the standalone rule template for Codex or Claude Code (plain Markdown, zero runtime dependencies)
 curl -fsSL https://raw.githubusercontent.com/MagicKidd/agentic-coding-workflow/master/projects/multi-agent-handoff/rules/personal/codex/AGENTS_en.md -o AGENTS.md
 curl -fsSL https://raw.githubusercontent.com/MagicKidd/agentic-coding-workflow/master/projects/multi-agent-handoff/rules/personal/claude/CLAUDE_en.md -o CLAUDE.md
 ```
 
-Two shared layers sit underneath these client-specific files:
-- **Common engineering baseline inside all four personal files (§1–2)**: reconstruct problems from first principles; trade a `1–2%` local theoretical edge for simpler code and load headroom, stopping once requirements are met; inspect what an existing lock or default config protects and back up before editing; align scope, units, time windows, and double-counting before acting on metrics or `P99`; and separate formal deliverables (where suggestions are marked *proposals* and missing thresholds *TBD*) from plain direct chat.
-- **Multi-client collaboration contract ([`team_en.md`](projects/multi-agent-handoff/rules/team_en.md))**: development and testing **must use separate session IDs** (the coding session never runs its own sign-off tests, and the testing session never edits production code); cross-session messages **never replace approved source material with lossy token-saving summaries** (preserving verbatim user wording, excluded options, and boundaries); and static checks, live runs, device checks, and human acceptance are recorded separately.
+**2. You want a repeatable “author vs. isolated blind reviewers” gate in your existing editor, CLI, or team workflow (Cross-platform · 1 command)**
+Install the self-contained [`skills/multi-agent-handoff/SKILL.md`](skills/multi-agent-handoff/SKILL.md) (bundles all 12 universal black-box checks and the zero-rubric adversarial procedure; without the macOS bus, open two fresh read-only sessions and ask them to run `Pass A` and `Pass B` against your frozen diff):
+```sh
+npx skills add MagicKidd/agentic-coding-workflow
+```
+
+**3. You run multiple models side by side on a Mac and want automated task routing without manual copy-pasting or context leakage (macOS local bus)**
+First run the offline gate self-test (2 Python 3.11+ stdlib tests exercising two-stage progression and hold-on-missing-answer blocking in temp directories—zero API keys, zero config changes):
+```sh
+git clone --depth 1 https://github.com/MagicKidd/agentic-coding-workflow.git
+python3 -B -m unittest discover -v -s agentic-coding-workflow/projects/multi-agent-handoff/relay -p "test_review.py"
+```
+Then follow [`projects/multi-agent-handoff/README_en.md`](projects/multi-agent-handoff/README_en.md) to wire up your local clients.
+
+---
+
+## 1. Four Model-Specific Engineering Rule Files
+
+Most generic `AGENTS.md` / `CLAUDE.md` templates fail because *"act like a senior engineer and write clean code"* puts zero concrete constraints on how different models actually misbehave under pressure: one model excels at deep implementation yet scatters speculative null guards and tiny one-off helpers, another has sharp architectural taste yet burns expensive quota refactoring healthy code, and another guesses instead of flagging missing evidence.
+
+[`projects/multi-agent-handoff/rules/`](projects/multi-agent-handoff/rules/README_en.md) provides four anonymized rule sets exported from daily multi-model production work—**assigning each model to its natural strength while blocking its specific failure modes**:
+
+![Overview of the four client-specific rule files and the specific behaviors they constrain](docs/assets/four-agent-rules.svg)
+
+| Client & Model | Capability Unlocked (Team Role) | Specific Failure Modes Blocked by the Rule File | Read / Reuse |
+| --- | --- | --- | --- |
+| **Codex**<br>OpenAI models | **Heavy Architecture & Mainline Builder**<br>Executes complex designs and long-horizon implementations | • **No defensive clutter or fragmented helpers**: validate external input at trust boundaries and rely on types/invariants internally; keep single-call cohesive logic in one readable function.<br>• **Catch test-gaming shortcuts**: during review, trace real call paths for weakened assertions, fixture-specific shortcuts, swallowed exceptions, or undocumented default shifts.<br>• **Two mandatory pre-delivery checks**: ① *Engineering Cybernetics* (can a transient single-component fault permanently wedge self-recovery, or was heavy validation placed on a non-bottleneck?) ② *First Principles* (real production risk vs. test-fixture illusion). | [Personal `AGENTS_en.md`](projects/multi-agent-handoff/rules/personal/codex/AGENTS_en.md)<br>[Project Startup](projects/multi-agent-handoff/rules/codex/AGENTS_en.md) |
+| **Claude Code**<br>Claude Opus | **Architectural Gatekeeper & Challenger**<br>Focuses high-cost reasoning on critical design gates and adversarial review | • **Main-session focus; leave healthy code untouched**: execute directly in the main session unless parallel research or strict context isolation is needed; never refactor healthy unrelated code (note adjacent ideas in one sentence for the user).<br>• **Read direct callers & push back on bad premises upfront**: inspect callers and hidden invariants before editing; challenge shaky assumptions or over-engineered interfaces *before* writing code.<br>• **Strict secret, outbound & raw-output discipline**: never migrate legacy tokens/hooks or plaintext credential stores; get explicit confirmation before outbound transfers; verify against uncompressed raw command output and never simulate tool success. | [Personal `CLAUDE_en.md`](projects/multi-agent-handoff/rules/personal/claude/CLAUDE_en.md)<br>[Project Startup](projects/multi-agent-handoff/rules/claude/CLAUDE_en.md) |
+| **Gemini**<br>Antigravity | **Global Coordinator & Cross-Layer Debugger**<br>Isolates subtle cross-stack bugs and tracks multi-session provenance | • **Verify hidden defaults & middlemen on the active call path**: check architecture boundaries, omitted config fields that default to enabled, silent proxies/middleware/hooks, and port/lock contention—confirming a suspect is on the active call path before blaming it.<br>• **Self-check local facts before asking**: filter every outgoing question against code, configs, lockfiles, manifests, Git history, and logs first (without browsing restricted external folders), saving questions for real trade-offs and approvals.<br>• **Boundary-scoped routing & runtime provenance**: define read/write scope per task and record log-verified `channel · model · effort` metadata on status views. | [Personal `engineering-habits_en.md`](projects/multi-agent-handoff/rules/personal/gemini/engineering-habits_en.md)<br>[Project Startup](projects/multi-agent-handoff/rules/gemini/engineering_en.md) |
+| **DeepSeek Harness**<br>DeepSeek models | **Honest Auditor & Scoped Verifier**<br>Runs thorough, low-cost checklist and handoff audits (reviewed by Codex) | • **Tag every claim by evidence tier & leave unknowns blank**: label findings as `measured evidence, a receipt, a self-report, or an inference` plus independence limits (author, reports seen, blind status); keep work `unaccepted` when critical proof is missing instead of guessing.<br>• **Report clean passes plainly**: check every required angle, but when no defect exists, say so directly and keep optional advice under `non-blocking` outside the verdict.<br>• **Controlled assignment & strict folder fence**: accept tasks only when explicitly assigned, and never wander outside the task directory just to clear open questions. | [Personal `AGENTS_en.md`](projects/multi-agent-handoff/rules/personal/deepseek/AGENTS_en.md)<br>[Project Startup](projects/multi-agent-handoff/rules/deepseek/AGENTS_en.md) |
+
+> Note: These files were anonymized from a live workstation setup—the `personal/` templates retain optional local skill/tool references at the end of §3 (such as `planning-with-files`, `RTK`, `<skills_dir>` dashboard templates, and example model IDs), while the multi-client startup files (`rules/{codex,claude,...}/` and `team_en.md`) retain an internal English-style line. Trim trailing environment-specific paragraphs to fit your project.
+
+Underneath the client-specific clauses sit two shared engineering layers:
+1. **Common engineering baseline inside all four personal files (§1–2)**: step back to reconstruct tangled problems from first principles; gladly trade a `1–2%` local theoretical edge for simpler code and load headroom, stopping once targets are met; trace what an existing lock or default config protects and back up before editing; reconcile scope, units, time windows, and double-counting before acting on metrics or `P99`; and separate formal deliverables (suggestions marked *proposals*, missing thresholds *TBD*) from plain direct chat.
+2. **Multi-client collaboration contract ([`team_en.md`](projects/multi-agent-handoff/rules/team_en.md))**: development and testing **must run in separate session IDs** (the coding session never signs off its own tests, and the testing session never modifies implementation code); cross-session handoffs **never replace approved source material with lossy token-saving summaries** (preserving verbatim user wording, excluded options, and boundaries); and static checks, offline fixtures, live services, physical devices, and human acceptance are tracked separately.
 
 <details>
 <summary>Inspect verbatim excerpts from the rule files</summary>
 
 From [`rules/personal/codex/AGENTS_en.md`](projects/multi-agent-handoff/rules/personal/codex/AGENTS_en.md) §3.1–3.2:
-> - Validate external data at trust boundaries; rely on types and established invariants internally. Recheck only at new trust boundaries or where invariants can break... Keep single-use logic in place. Split only when it clearly improves readability, isolation, or testing.
-> - **Reviewing other contributors' work**: Trace code, configs, tests, reports, and raw logs along actual call paths. Check whether assertions were weakened, implementations took fixture-specific shortcuts, or failures were skipped or swallowed.
-> - **Complete two self-checks before finalizing or delivering**:
->   1. **Engineering Cybernetics**: Could an occasional single-component failure bring the whole system to a permanent halt? Check whether overly strict one-way protections strip away self-recovery... or place heavy validation on a non-bottleneck path.
->   2. **First Principles**: Trace from user-observable outcomes to actual mechanisms. Separate production-path risks, test-fixture illusions, remote compound conditions, and changed premises.
+> - Validate external data at trust boundaries, then rely on types and established invariants internally (re-check only at new trust boundaries or where invariants can break).
+> - Keep single-use logic inline unless extraction clearly improves readability, isolation, or testing; catch exceptions only when recovering, translating errors, adding context, or cleaning up resources; keep cohesive logic in one readable function rather than forcing splits; run existing tests and proportionate verification normally during acceptance.
+> - **Review other contributors’ work**. Trace the actual execution path and compare code, configuration, tests, reports, and raw records. Look for weakened assertions, shortcuts that only work for specific fixtures, skipped failures, and swallowed errors.
+> - **Two checks before sign-off**. Complete both checks before finalizing a design, making a technical trade-off, proposing a fix, reporting a blocker, or delivering a milestone.
+>   1. **Engineering cybernetics**. Could one transient component failure disable the entire system indefinitely? Check whether one-way safeguards could prevent the system from recovering on its own. Verify that a bounded, observable negative feedback loop contains the failure and allows recovery. Check for dependencies on fragile build details or private fields and for disproportionate tests on components that do not limit the overall result.
+>   2. **First principles**. Trace the user-visible outcome to the mechanism that produces it. Distinguish risks on production paths from fixture artifacts, unlikely combinations of edge cases, and changed assumptions. Justify each new abstraction, safeguard, lock, or recommendation to suspend work. Simplify first and keep unverified local concerns from blocking the main effort.
 
 From [`rules/personal/deepseek/AGENTS_en.md`](projects/multi-agent-handoff/rules/personal/deepseek/AGENTS_en.md) §2.4:
-> - Before concluding, tag key judgments by evidence type: `measured / receipt / self-reported / inferred`. When a required tier is missing, mark `unverified` with recovery conditions instead of substituting lower-tier proof.
-> - State independence limits upfront: who implemented the change, whose reports were seen, and whether the check was blind.
-> - Stop once the primary goal is met; list extra suggestions separately as `non-blocking`.
+> - Label key findings as measured evidence, a receipt, a self-report, or an inference. If critical evidence is missing, keep the work unaccepted and state what would resolve it. Preserve evidence levels during acceptance.
+> - Before concluding, state independence limits: who implemented the work, which reports the reviewer saw, and whether the review was blind.
+> - Stop when the main goal is reached. Label optional advice as non-blocking and keep it outside the verdict.
 
 </details>
 
 ---
 
-## 2. Separate Sessions for Coding and Review
+## 2. Split Coding and Review Into Separate Sessions
 
-Good single-agent rules still cannot solve **same-context blind spots**: an AI session reviewing the code it just wrote evaluates it inside the same implicit assumptions.
+Even strong per-model rules cannot overcome **same-context anchoring**: the session that wrote a patch evaluates its diff inside the exact assumptions it made while introducing the bug—and copy-pasting the author’s commentary into a second window transfers those assumptions straight to the reviewer.
 
-Here is a concrete example from a simple requirement: *“Give each customer ten minutes to pick up their order after we call their number.”*
-- `12:00`: A customer is called first; the code schedules a `12:10` expiry timer keyed by `customer_id`, and the customer leaves the queue.
-- `12:02`: The same customer rejoins the queue and gets called again—their new pickup window should stay valid until `12:12`.
-- `12:10`: Only **8 minutes** into the second call, the old `12:00` callback fires. Because it checks only `customer_id` and not the specific `call_id`, it cancels the active reservation early.
+Consider a minimal state-reentry bug from a one-line requirement: *“Give each customer ten minutes to pick up their order after we call their number.”*
+- `12:00`: A customer is called first; the code schedules a `12:10` expiry callback keyed by `customer_id`, and the customer leaves the queue.
+- `12:02`: The same customer rejoins and gets called again—their new pickup window should stay valid until `12:12`.
+- `12:10`: Only **8 minutes** into the second call, the stale `12:00` callback fires. Because it checks only `customer_id` rather than the specific `call_id`, it cancels the active reservation early.
 
-When the author session reviews its own patch, it assumes one active timer per customer and approves the diff. Pasting the author’s explanation into a second chat window often transfers that same assumption to the reviewer.
-
-The review harness ([`relay/skill/review_en.md`](projects/multi-agent-handoff/relay/skill/review_en.md)) prevents this by physically isolating the review contexts:
+To surface assumptions the author never thought to test, [`relay/skill/review_en.md`](projects/multi-agent-handoff/relay/skill/review_en.md) freezes the candidate and dispatches it into **two fresh read-only review sessions**:
 
 ![How per-client startup rules, two isolated review sessions, and the local file bus fit together](docs/assets/architecture-overview.svg)
 
-1. **Freeze the code change & original request**: The coding session stops editing and hands off a fixed candidate version; the coordinator passes the user’s original wording and constraints while stripping author self-reviews, historical answers, and coordinator guesses before first judgment.
-2. **Dispatch to two fresh read-only review sessions**:
-   - **Two-stage black-box session (`blackbox`)**: checks 12 universal observable behaviors first (full bank in [`review_cases_en.json`](projects/multi-agent-handoff/relay/review_cases_en.json): uncovered scope, final user-visible step, adjacent boundary safety, retry recovery conditions, product-vs-simulation error separation, etc.); only after all 12 items are answered does the queue unlock historical regression cases from this project (so old bug lists do not narrow the initial check).
-   - **Zero-rubric adversarial session (`reverse`)**: receives only the original goal, constraints, and frozen code—no checklist and no author commentary—to trace reachable real-world failure scenarios.
-3. **Block on omitted items & retest independently**: If any required check is left unanswered (even if mentioned in passing inside another answer), the queue holds progression (tested in [`test_review.py`](projects/multi-agent-handoff/relay/test_review.py)). After fixes, an independent test session verifies both stale-timer isolation and normal 10-minute expiry.
+1. **Freeze candidate & strip author rationales**: The coding session stops writing and hands off an immutable version; the coordinator preserves verbatim user wording and constraints while stripping author self-reviews, historical answers, and coordinator guesses before first judgment.
+2. **Collect two independent first opinions**:
+   - **02A Two-stage black-box session (`blackbox` — prevents regressions without rubric tunnel vision)**: must first answer all [**12 shared observable checks (`review_cases_en.json`)**](projects/multi-agent-handoff/relay/review_cases_en.json), spanning **promised scope & final user-experienced step** (`scope / result / boundary`), **component ownership & local-vs-global trade-offs** (`ownership / burden / tradeoff`), **alternate-entry coverage, data dependencies & retry recovery** (`coverage / dependency / recovery`), and **control-backed attribution & product-vs-simulation error separation** (`attribution / measurement / cost`). Only after all 12 items are submitted does the queue unlock matching historical bug cases for that module.
+   - **02B Zero-rubric adversarial session (`reverse` — hunts unstated assumptions)**: sees neither checklist—only original intent, constraints, and frozen code—and traces reachable failure scenarios against existing protections.
+3. **Hold-on-omitted-item gate & independent retest**: Leaving any required item unanswered keeps follow-up stages locked even if another answer mentions its ID in prose (verified in [`test_review.py`](projects/multi-agent-handoff/relay/test_review.py)). Fixes close only after an independent test session verifies both stale-timer isolation and normal 10-minute expiry.
 
 ---
 
-## 3. Automated macOS Handoffs & Pulse Status Panel
+## 3. Automated macOS Coordination & Pulse Monitor
 
-If you run Codex Desktop, Claude Code CLI, Antigravity (Gemini), and DeepSeek Harness together on one Mac, `projects/multi-agent-handoff` removes manual window-switching and copy-pasting:
+When running Codex Desktop, Claude Code CLI, Antigravity (Gemini), and DeepSeek Harness side by side on one Mac, `projects/multi-agent-handoff` eliminates manual clipboard routing so you stay focused on architecture and decisions:
 
-- **Automated local file routing & session wakeup**: Task briefs, SHA-256 read receipts, review reports, and decisions are written as plain local files while client adapters wake the target session to read the brief and reply in place.
-- **Clear separation between “opened” and “verified”**: The optional `Pulse` panel polls local files every 5 seconds to show whether each task was **sent, read, answered in full, decided, or independently retested**—making stalled or incomplete reviews immediately visible.
+- **Stay inside official native clients & reuse your existing subscriptions**: No third-party chat wrapper or extra pay-per-token proxy APIs required. Bind each active session once with `agent-handoff bind`, dispatch tasks from the coordinator via `send` or `review launch`, and let native adapters wake addressed windows in place to `read` and `reply`.
+- **Separate “opened” from “verified”**: The local file bus and review state machine enforce distinct receipts for **sent → SHA-256 read → complete reports → recorded decision → independent retest**, while the optional `Pulse` sidebar panel polls stage progress, recent bus message summaries, and worktree/receipt state every 5 seconds.
 
 [![Pulse panel tracking local task dispatch, read receipts, and isolated review completion](docs/assets/multi-agent-pulse-demo.gif)](docs/assets/multi-agent-pulse-demo.mp4)
 
 <p align="center">
-  <a href="docs/assets/multi-agent-pulse-demo.mp4">1600×900 MP4</a> · <a href="projects/multi-agent-handoff/README_en.md">macOS setup &amp; isolated temp-dir demo</a> · <a href="projects/multi-agent-handoff/pulse/README_en.md">Pulse build &amp; configuration</a>
+  <a href="docs/assets/multi-agent-pulse-demo.mp4">Watch 1600×900 HD MP4</a> · <a href="projects/multi-agent-handoff/README_en.md">macOS setup &amp; isolated temp-dir demo</a> · <a href="projects/multi-agent-handoff/pulse/README_en.md">Pulse build &amp; configuration</a>
 </p>
 
-### What Is Inside the Repository
+### Repository Structure
 
 ```text
 .
-├── skills/multi-agent-handoff/SKILL.md          # Self-contained split-session review (12 checks + adversarial) skill
+├── skills/multi-agent-handoff/SKILL.md          # Self-contained split-session review skill (bundles all 12 black-box checks)
 ├── projects/multi-agent-handoff/
 │   ├── rules/
 │   │   ├── team.md / team_en.md                 # Multi-client collaboration rules (split dev/test IDs, lossless briefs)
-│   │   ├── personal/{codex,claude,gemini,deepseek}/  # Standalone personal engineering rules per client
-│   │   └── {codex,claude,gemini,deepseek}/      # Per-client startup rules for multi-session handoffs
+│   │   ├── personal/{codex,claude,gemini,deepseek}/  # Standalone personal engineering rules per client (ZH / EN)
+│   │   └── {codex,claude,gemini,deepseek}/      # Per-client startup rules for multi-session handoffs (ZH / EN)
 │   ├── relay/
 │   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py  # File bus, review state machine & macOS installer
 │   │   ├── review_cases.json / review_cases_en.json  # 12 universal observable black-box check definitions (ZH / EN)
@@ -130,11 +145,11 @@ If you run Codex Desktop, Claude Code CLI, Antigravity (Gemini), and DeepSeek Ha
 
 ## Scope & Known Limitations
 
-- **Rules work anywhere; automated window bus is macOS-only**: Everything under `rules/` and `skills/` is plain Markdown usable on Linux, Windows, or macOS. Automated window wakeup and background workers in `relay/install_local.py` depend on **macOS** (`launchd`, local Unix domain sockets, and local client session directories).
-- **Offline tests verify queue mechanics, not LLM intelligence**: Running the 71 offline tests below validates file locking, routing, read receipts, and hold-on-missing-answer review gating in temporary directories using synthetic fixtures (no network or API keys required). It does **not** evaluate live model quality:
+- **Rules & skill are cross-platform; automated window bus is macOS-only**: Everything under `rules/` and `skills/` is plain Markdown usable on Linux, Windows, or macOS. Automated window wakeup and background workers in `relay/install_local.py` target **macOS** (`launchd`, local Unix domain sockets, and local client session directories).
+- **Offline tests validate queue & gate mechanics, not live LLM quality**: Running the 71 offline tests below exercises file locking, routing, read receipts, and hold-on-missing-answer review gating in temporary directories using synthetic fixtures (no network or API keys required). It does **not** benchmark live model reasoning:
   ```sh
   python3 -B -m unittest discover -s projects/multi-agent-handoff/relay
   node --test projects/multi-agent-handoff/relay/test_deepseek_desktop.mjs
   ```
-- **Back up client configs before live installation**: Running `install_local.py` writes startup rule blocks, hooks, a CLI wrapper, and three `launchd` workers across `~/.codex`, `~/.claude`, `~/.gemini`, `~/.dsh`, and `~/Library/LaunchAgents`. Back up those folders and test in a separate macOS user account first; model logins and quotas stay managed by each native client.
+- **Back up user directories before live client wiring**: Running `install_local.py` writes startup rule blocks, hooks, a CLI wrapper, an Antigravity sidecar/allowlist entry, and three `launchd` workers across `~/.local`, `~/.codex`, `~/.claude`, `~/.gemini`, `~/.dsh`, and `~/Library/LaunchAgents` (injecting the Chinese collaboration block by default; English equivalents live under `rules/*/*_en.md` and `relay/skill/SKILL_en.md`). Back up those directories and validate in a test macOS account first; model authentication and quotas remain managed by each native client.
 - **License**: [MIT License](LICENSE).

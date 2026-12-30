@@ -1,60 +1,76 @@
 <p align="center">
-  <a href="README.md">English</a> · <b>简体中文</b> · <a href="#一四套模型专属工程规则单工具可直接用">四模型工程规则</a> · <a href="#二写码与审查彻底分窗抓出同会话盲区">跨会话独立审查</a> · <a href="#三mac-多客户端自动派单与-pulse-进度面板">本机自动交接与看板</a> · <a href="#适用范围与已知限制">适用范围与限制</a>
+  <a href="README.md">English</a> · <b>简体中文</b> · <a href="#按你的使用场景快速接入">快速接入</a> · <a href="#一四套模型专属工程规则管住单模型编码质量">四模型工程规则</a> · <a href="#二写码与审查物理分窗抓出单窗口看不见的漏洞">跨会话盲审机制</a> · <a href="#三本机多模型自动协同与-pulse-状态面板">本机多端协同</a> · <a href="#适用范围与已知限制">限制说明</a>
 </p>
 
 # Agentic Coding Workflow
 
-**把“单个 AI 写代码的工程规矩”和“多个 AI 分工写码、交叉审代码”落成现成可用的规则文件与本机自动化工具。**
+**用模型专属工程规则与跨会话双路盲审，把复杂代码库里的 AI 改动管到可上线水准。**
 
-用 AI 写稍微复杂一点的真实项目，通常会卡在三个很具体的地方：
-1. **默认提示词管不住工程动作**：模型没查清旧锁或默认配置在防什么就直接删改、到处塞满多余的判空和碎函数、或者离线 mock 单测一绿就当成真实环境验证通过。
-2. **同一个对话窗口“自己写码、自己审码”，查不出自己的漏想**：审查和写码共用同一个上下文时，模型会顺着写码时的隐含假设往下走，很难发现自己没考虑到的边界条件。
-3. **同时开多个模型互补时，全靠人肉复制粘贴传话**：比如用 Codex 写主线代码、用 Claude Opus 审架构挑刺、用 Gemini 做统筹排障——手工在几个窗口之间来回粘代码、粘反馈不仅费事，还常把前一个模型的自我解释一并粘过去，带偏独立审稿。
+单靠默认提示词和单个聊天窗口推进真实工程，很容易陷入“写得快、救火慢”的循环：模型没搞清既有保护逻辑就动手删改、到处乱堆防御判空和碎函数、把测试断言改弱来凑单测绿灯，而且同一个上下文自己审代码查不出自己的思维盲区。这个仓库提供三层**可按需单独取用**的工程配置与本地工具：
 
-这个仓库把日常做复杂工程沉淀下来的方案拆成**三层可独立使用的部分**，按你手头的工具选用即可：
+- **约束单模型的编码与排障习惯** —— 针对 **Codex、Claude Code、Gemini、DeepSeek** 各自长板与高频失误定制的工程规则文件（纯 Markdown，只用其中任一工具也能直接放进项目生效）。
+- **把“写代码”与“审代码”物理拆到独立会话** —— 将实现会话与“12 项通用黑箱检查 + 无题库对抗挑刺”彻底隔离，拦住同窗口自审放过的隐蔽边界。
+- **在 Mac 上把四个主流模型组合成一支协同团队** —— 各模型留在官方原生客户端里（直接复用现有登录态与包月订阅，无需额外接中转 API），由本地文件总线自动派单并严格区分“已读”与“验收通过”，配合 `Pulse` 面板每 5 秒同步项目与消息状态。
 
-| 你能直接拿来干什么 | 需要什么环境 | 怎么直接用 |
-| --- | --- | --- |
-| **1. 给单个 AI 立工程规矩**<br>四份针对 **Codex、Claude Code、Gemini、DeepSeek** 分别编写的 `AGENTS.md` / `CLAUDE.md` 工程规则 | 纯 Markdown 文件，不限操作系统，单开任何一个工具都能用 | 直接复制下节对应模型的规则文件放进项目目录（见[四模型规则对比与原文摘录](#一四套模型专属工程规则单工具可直接用)） |
-| **2. 在现有工具里引入“写码与盲审分窗”流程**<br>把实现会话与两个独立只读审查会话拆开（内置 12 项通用黑箱检查清单 + 无题库挑刺规程） | 支持 `SKILL.md` 的编程客户端 | `npx skills add MagicKidd/agentic-coding-workflow`（安装自包含的 [`skills/multi-agent-handoff/SKILL.md`](skills/multi-agent-handoff/SKILL.md)） |
-| **3. 在同一台 Mac 上免复制粘贴联动四个客户端**<br>本地文件自动收发任务、自动拉起独立会话做交叉代码审查、每 5 秒刷新 `Pulse` 进度面板 | macOS、Python 3.11+、Node.js 22 及本地已登录客户端（接入前须先备份用户配置） | 先用 Python 标准库 10 秒离线跑通一次双路审查与漏答拦截流程：<br>`git clone --depth 1 https://github.com/MagicKidd/agentic-coding-workflow.git && python3 -B -m unittest discover -v -s agentic-coding-workflow/projects/multi-agent-handoff/relay -p "test_review.py"`<br>完整接入见 [`projects/multi-agent-handoff/README.md`](projects/multi-agent-handoff/README.md) |
-
-[![同一个会话自己审代码 vs 写码与审查拆到独立会话的流程对比](docs/assets/hero-workflow-demo.gif)](docs/assets/hero-workflow-demo.mp4)
+[![同会话自写自审放过状态重入漏洞 vs 加载工程规则并拆分独立审查会话](docs/assets/hero-workflow-demo.gif)](docs/assets/hero-workflow-demo.mp4)
 
 <p align="center">
-  <a href="docs/assets/hero-workflow-demo.mp4">1600×900 视频</a> · <a href="projects/multi-agent-handoff/rules/README.md">四模型规则加载说明</a> · <a href="projects/multi-agent-handoff/relay/skill/review.md">跨会话审查命令说明</a> · <a href="projects/multi-agent-handoff/relay/test_review.py">离线流程测试源码</a>
+  <a href="docs/assets/hero-workflow-demo.mp4">观看 1600×900 高清视频</a> · <a href="projects/multi-agent-handoff/rules/README.md">四模型规则目录</a> · <a href="projects/multi-agent-handoff/relay/review_cases.json">12 项通用黑箱检查题库</a> · <a href="projects/multi-agent-handoff/README.md">macOS 本机接入指南</a>
 </p>
 
 ---
 
-## 一、四套模型专属工程规则（单工具可直接用）
+## 按你的使用场景快速接入
 
-四个主流模型在推理成本、长链路写码深度、重构侵略性以及遇到未知信息时的猜测倾向上差异很大。给所有工具贴同一句“请写出高质量代码”几乎不起作用——更有效的做法是**按每个模型的特点分配任务，并用具体条款限制它最容易出错的动作**。
+不需要一次性部署整套工具。根据你当前遇到的实际卡点，挑最轻的一层直接拿走：
 
-[`projects/multi-agent-handoff/rules/`](projects/multi-agent-handoff/rules/README.md) 提供了四套由本机真实配置脱敏整理的个人工程原则与项目启动规则：
-
-![四个编程客户端的职责定位与核心工程约束](docs/assets/four-agent-rules.svg)
-
-| 客户端与模型 | 适合干什么活 | 该模型专属规则重点管住了哪些动作 | 规则文件（点击直接阅读） |
-| --- | --- | --- | --- |
-| **Codex**<br>OpenAI 模型 | 复杂方案落地、主线代码编写与缺陷修复 | • **只在信任边界做校验，不拆碎函数**：外部输入在信任边界校验，内部直接依赖类型与既有不变量，不乱加极低概率防御检查和无意义异常捕获；单处使用的内聚逻辑留在原函数。<br>• **审代码专抓“走捷径修绿测试”**：沿真实调用链核查测试断言是否被删弱、实现是否只针对特定测试样例走捷径、异常是否被跳过或吞掉、是否夹带未说明的默认值变更。<br>• **定稿前强制两项自检**：① 工程控制论（单组件偶发报错会不会让系统失去自恢复而永久停摆、是否把重型验证塞进了非瓶颈环节）；② 第一性原理（防御对象是生产路径真风险，还是测试夹具假象）。 | [个人工程原则 `AGENTS.md`](projects/multi-agent-handoff/rules/personal/codex/AGENTS.md)<br>[项目启动规则](projects/multi-agent-handoff/rules/codex/AGENTS.md) |
-| **Claude Code**<br>Claude Opus | 关键架构把关、核心设计与独立对抗复审 | • **主会话直办，不碰健康无关代码**：默认在主会话直接完成工作，仅在确需并行只读调研或严格隔离上下文时才开子智能体；禁止顺手重构无关且健康的代码，邻近改进用一句话交由用户决定。<br>• **改前先读调用方，错前提提前顶回**：改变行为前必先读目标文件、直接调用方与隐藏不变量；发现前提站不住、设计过重或接口无法成立时，直接提异议并给更简方案（协作中承接反向审核时先独立核实可达反例与现有保护）。<br>• **严格的凭据、外发与原始输出核验**：禁止迁移旧代理/密钥/钩子或启用明文凭据存储；外发前必报接收方、范围与费用并获确认；最终验证必须核对未经压缩的原始输出，禁止模拟工具成功。 | [个人工程原则 `CLAUDE.md`](projects/multi-agent-handoff/rules/personal/claude/CLAUDE.md)<br>[项目启动规则](projects/multi-agent-handoff/rules/claude/CLAUDE.md) |
-| **Gemini**<br>Antigravity | 项目全局统筹、跨层疑难排障与进度溯源 | • **跨层排查隐性默认项并核实调用链**：排障时主动排查架构边界、“未填写但默认启用”的配置、看似空配置的静默代理/中间件/钩子及争抢端口与锁的进程，确认它真在当前活动调用链上再归因。<br>• **本机能查清的事实绝不反问用户**：发回复前过滤所有问句，代码、配置、锁文件、构建清单、Git 历史与日志能低成本核实的先自查，只把取舍与审批留给用户；同时不为消问号翻阅项目外受限数据。<br>• **统筹拆单与真实运行溯源**：担任统筹时按交付与验收边界拆解读写范围和回执要求；多线看板去掉内部阶段码噪音，逐任务标注经原始运行日志核实的 `调用方式 · 模型 · 思考强度`。 | [个人工程原则 `engineering-habits.md`](projects/multi-agent-handoff/rules/personal/gemini/engineering-habits.md)<br>[项目启动规则](projects/multi-agent-handoff/rules/gemini/engineering.md) |
-| **DeepSeek Harness**<br>DeepSeek 模型 | 指定范围内的规则核对、交接审计与查漏（结果经 Codex 复核） | • **结论强制标四级证据，拿不准就留白**：关键判断前先标明证据类型（`实测 / 收据 / 自述 / 推断`）及独立性限制（谁实现的、看过谁的报告、是否盲审）；缺关键证据直写“未验收”与恢复条件，不靠猜测填空白。<br>• **没问题就直说没问题**：审稿时应查漏洞逐项查清，但未发现问题时直接说明没问题，额外建议单列“非阻塞”不混进结论，不为显得认真硬挑毛病。<br>• **受控接棒与严格目录围栏**：仅在负责人明确指定后承接任务；绝不为清空问号去翻阅当前任务目录之外的其他项目或受限数据。 | [个人工程原则 `AGENTS.md`](projects/multi-agent-handoff/rules/personal/deepseek/AGENTS.md)<br>[项目启动规则](projects/multi-agent-handoff/rules/deepseek/AGENTS.md) |
-
-如果你只用上面某一个客户端，可以直接把它的个人工程原则下载到项目根目录（各文件保留了脱敏导出的 `<skills_dir>` 占位符、示例模型代号及团队内部英语回复偏好，接入自有项目时按需删改末尾环境相关条目即可）：
+**1. 你主要用某一个 AI 编程工具，想让它少乱改代码、少堆废逻辑、如实汇报验证缺口（跨平台 · 零安装）**
+直接把对应模型的个人工程原则拷进项目目录（各文件第 1–3.1 节通用工程条款开箱即用，末尾本地可选工具段落可按自有环境删减；四端对比见[下一节](#一四套模型专属工程规则管住单模型编码质量)）：
 ```sh
-# 例：下载 Codex 的 AGENTS.md 或 Claude Code 的 CLAUDE.md 到当前仓库
+# 任选你在用的客户端下载到项目根目录（纯文本，无任何运行时依赖）
 curl -fsSL https://raw.githubusercontent.com/MagicKidd/agentic-coding-workflow/master/projects/multi-agent-handoff/rules/personal/codex/AGENTS.md -o AGENTS.md
 curl -fsSL https://raw.githubusercontent.com/MagicKidd/agentic-coding-workflow/master/projects/multi-agent-handoff/rules/personal/claude/CLAUDE.md -o CLAUDE.md
 ```
 
-在此之上，规则体系分两层共享通用约束：
-- **四份个人规则内置的通用工程底座（各文件第 1–2 节共用）**：从第一性原理重建问题；允许放弃 `1–2%` 的局部理论优势换取更简单的代码与抗波动余量，组件达标即停；删改既有锁或默认配置前先查清保护对象并做好备份；依赖监控或 `P99` 做决定前先核对统计范围、单位、采样时间窗与重复计数；正式文档只把核实事实写为定论（建议标“提案”，缺负责人或阈值标“待定”）并与日常对话分轨。
-- **多客户端联动的研发协作共同规则（[`team.md`](projects/multi-agent-handoff/rules/team.md)）**：同一任务**开发与测试强制使用不同会话 ID**（开发窗只负责写码自查不自行放行，独立测试窗只跑用例返回原证不改实现）；跨窗口协作**严禁为省 token 用摘要代替原件**（保留用户原话、已排除方案与边界）；静态检查、真实运行、物理设备与使用者验收分别记录。
+**2. 你想在现有客户端或团队规范里引入“开发与盲审分窗”验收门禁（跨平台 · 1 行命令）**
+安装自包含的 [`skills/multi-agent-handoff/SKILL.md`](skills/multi-agent-handoff/SKILL.md)（内附完整的 12 项通用黑箱检查判据与无题库对抗挑刺流程；不装后台总线时，手动新开两个只读会话分别对冻结改动执行该技能的 `Pass A` 与 `Pass B` 即可）：
+```sh
+npx skills add MagicKidd/agentic-coding-workflow
+```
+
+**3. 你在 Mac 上同时用多个模型啃复杂项目，想省掉人肉切窗口复制粘贴并防止传话污染（macOS 本机联动）**
+接入前可以先用 Python 3.11+ 标准库在临时目录跑通一次双路派单与“漏答自动拦截”流程（无需填 API 密钥，不改本机任何配置）：
+```sh
+git clone --depth 1 https://github.com/MagicKidd/agentic-coding-workflow.git
+python3 -B -m unittest discover -v -s agentic-coding-workflow/projects/multi-agent-handoff/relay -p "test_review.py"
+```
+验证通过后，按 [`projects/multi-agent-handoff/README.md`](projects/multi-agent-handoff/README.md) 连接本机原生客户端。
+
+---
+
+## 一、四套模型专属工程规则：管住单模型编码质量
+
+网上大多数通用规则之所以失灵，是因为只喊“请写出整洁可维护的代码”，却没有针对不同模型的真实行为惯性下药：有的模型擅长啃长链路实现但爱堆过度防御和碎函数，有的模型架构直觉极敏锐但顺手重构会快速烧光高价额度，有的模型遇到缺证据时习惯靠猜填空白。
+
+[`projects/multi-agent-handoff/rules/`](projects/multi-agent-handoff/rules/README.md) 开源了四套从真实工程配置脱敏导出的规则，**让每个模型干最擅长的活，并用硬条款卡住它最容易犯的错**：
+
+![四个编程客户端的职责分工与核心工程约束概览](docs/assets/four-agent-rules.svg)
+
+| 客户端与模型 | 赋予你的能力（团队分工） | 规则文件具体管住了哪些高频失误 | 直接阅读 / 复用 |
+| --- | --- | --- | --- |
+| **Codex**<br>OpenAI 模型 | **主力架构落地与重装编码**<br>稳健推进复杂设计与长链路主线实现 | • **禁止乱堆防御代码与碎函数**：外部数据只在信任边界校验，内部直接依赖类型与已建立的不变量；单处调用的内聚逻辑留在原函数，不为形式感拆碎。<br>• **审代码专抓“作弊式修绿单测”**：沿真实调用链核查测试断言是否被删弱、实现是否只针对测试样例走捷径、失败异常是否被静默吞掉。<br>• **交活前强制过两道自检**：① **工程控制论**（单组件偶发报错会不会让系统失去自恢复而永久卡死；是否把重型校验塞进了非瓶颈路径）；② **第一性原理**（防的是生产路径真风险，还是测试夹具假象）。 | [个人工程原则 `AGENTS.md`](projects/multi-agent-handoff/rules/personal/codex/AGENTS.md)<br>[项目启动规则](projects/multi-agent-handoff/rules/codex/AGENTS.md) |
+| **Claude Code**<br>Claude Opus | **关键架构把关与独立挑刺**<br>把高价推理额度集中用在设计拐点与对抗复审上 | • **主会话直办，不碰健康无关代码**：默认在主会话直接解决问题，仅在确需并行只读调研或隔离上下文时才开子智能体；禁止顺手重构无关健康代码，邻近优化一句话交给用户定夺。<br>• **改前必读调用方，错前提提前顶回**：动代码前先读直接调用方与隐藏不变量；发现需求前提站不住、设计过重或接口无法自洽时，动笔前直接提异议并给更简方案。<br>• **严格的凭据、外发与原始输出核验**：禁止迁移旧密钥/钩子或启用明文凭据存储；外发前必报接收方与费用并获确认；最终验证必须核对未经压缩的原始输出，禁止模拟工具成功。 | [个人工程原则 `CLAUDE.md`](projects/multi-agent-handoff/rules/personal/claude/CLAUDE.md)<br>[项目启动规则](projects/multi-agent-handoff/rules/claude/CLAUDE.md) |
+| **Gemini**<br>Antigravity | **全局统筹与跨层疑难排障**<br>跨层定位隐蔽故障，把控多线交付与运行溯源 | • **跨层查隐性默认配置并核实调用链**：排障主动检查架构边界、“未填写但默认启用”的配置项、看似空配置的静默代理/中间件/钩子及争抢端口与锁的进程，确认真在当前活动调用链上再归因。<br>• **本机能查清的事实绝不反问用户**：回复前逐句过滤问号，能从代码、配置、锁文件、构建清单、Git 历史与日志低成本查清的先自查，只把真取舍与权限审批留给用户（同时严禁翻阅项目外受限数据）。<br>• **按验收边界拆单与真实运行溯源**：统筹拆解读写范围与回执要求；多线状态看板去掉内部阶段码噪音，逐任务标注经原始运行日志核实的 `调用方式 · 模型 · 思考强度`。 | [个人工程原则 `engineering-habits.md`](projects/multi-agent-handoff/rules/personal/gemini/engineering-habits.md)<br>[项目启动规则](projects/multi-agent-handoff/rules/gemini/engineering.md) |
+| **DeepSeek Harness**<br>DeepSeek 模型 | **诚实核查与交接漏洞审计**<br>低成本、高细致度地完成指定范围查漏（经 Codex 复核） | • **结论强制标四级证据，不知道就留白**：下判断前先标明证据类型（`实测 / 收据 / 自述 / 推断`）与独立性限制（谁写的、看过谁的报告、是否盲审）；缺关键证据直写“未验收”与补验条件，绝不靠猜填空白。<br>• **如实报告干净状态，不硬挑假毛病**：应查漏洞逐项查清，但没发现缺陷就直说没问题，额外建议单列“非阻塞”不混进结论。<br>• **受控接棒与严格目录围栏**：仅在负责人明确指定后接手任务；绝不为清空问号去翻阅当前任务目录之外的其他项目或受限数据。 | [个人工程原则 `AGENTS.md`](projects/multi-agent-handoff/rules/personal/deepseek/AGENTS.md)<br>[项目启动规则](projects/multi-agent-handoff/rules/deepseek/AGENTS.md) |
+
+> 说明：各文件由本机实际配置脱敏导出——`personal/` 个人规则末尾保留了可选本地工具与模板引用（如 `planning-with-files`、`RTK`、`<skills_dir>` 看板模板与示例模型代号），多端项目启动规则（`rules/{codex,claude,gemini,deepseek}/` 与 `team.md`）末尾保留了团队内部英语回复约定；复用到自有项目时按需删改末尾环境相关段落即可。
+
+在各自专属条款之下，整套规则共享两层工程底座：
+1. **四份个人规则内置的通用工程纪律（各文件第 1–2 节）**：细节纠缠时先退一步从第一性原理重建问题；允许放弃 `1–2%` 的局部理论优势换取更简单的代码与负载余量，组件达标即停；删改既有锁或默认配置前先查清保护对象并备份；看监控或 `P99` 前先核对统计范围、单位、采样时间窗与共享资源重复计数；正式交付文档只把核实事实写为定论（建议标“提案”，缺项标“待定”）并与日常对话分轨。
+2. **多模型联动的研发协作共同规则（[`team.md`](projects/multi-agent-handoff/rules/team.md)）**：同一任务**开发与测试强制分属不同会话 ID**（写码会话无权自行测试放行，独立测试会话只跑用例返回原证、不改实现代码）；跨窗口协作**严禁为省 token 用摘要代替原件**（完整传递用户原话、已排除方案与约束边界）；静态检查、离线夹具、真服务、物理真机与真人体验分层记账，绝不拿单测绿灯冒充实境通过。
 
 <details>
-<summary>展开查看规则原文片段（检验条款实际写法）</summary>
+<summary>展开查看规则原文片段（直看真实条款密度）</summary>
 
 摘自 [`rules/personal/codex/AGENTS.md`](projects/multi-agent-handoff/rules/personal/codex/AGENTS.md) §3.1–3.2：
 > - 在信任边界校验外部数据，内部依赖类型和已建立的不变量。仅在新的信任边界或不变量可能失效处再次检查……单处使用的逻辑优先留在原处。拆分应能明确改善可读性、隔离或测试。
@@ -72,69 +88,67 @@ curl -fsSL https://raw.githubusercontent.com/MagicKidd/agentic-coding-workflow/m
 
 ---
 
-## 二、写码与审查彻底分窗（抓出同会话盲区）
+## 二、写码与审查物理分窗：抓出单窗口看不见的漏洞
 
-给单个模型立好规矩后，还需要解决**“写代码的会话审不出自己漏想的场景”**。
+单个模型的规则再严密，也跨不过**“同上下文锚定”**：写代码的会话在写下第一行逻辑时就已经默认了一套前提，让它在同一个窗口里自查，它只会验证“我的代码符不符合我刚才的设想”；即便你手工把代码粘到第二个窗口，只要顺手带上了前一个模型的修改说明，审稿模型也很快会被带进同一套假设里。
 
-举一个很直观的例子——业务需求只有一句话：**“顾客叫到号以后，有十分钟来取餐。”**
-- `12:00`：顾客第一次被叫到号，系统按 `customer_id` 设了一个 `12:10` 到期的计时器；随后顾客临时退出了队伍。
-- `12:02`：同一个顾客重新排队并再次被叫到号，这次新的取餐资格应该保留到 `12:12`。
-- `12:10`：第二次叫号才过去 **8 分钟**，但 `12:00` 留下的旧计时器到期触发了——因为只核对了顾客编号、没核对“本次叫号编号（`call_id`）”，旧回调直接把有效的新预约提前取消了。
+看一个极简却典型的状态重入漏洞——需求只有一句话：**“顾客叫到号以后，有十分钟来取餐。”**
+- `12:00`：顾客第一次被叫号，代码按顾客编号（`customer_id`）设了 `12:10` 到期的回调；随后顾客临时退出队列。
+- `12:02`：同一顾客重新排队并再次被叫号，新取餐窗口应保留到 `12:12`。
+- `12:10`：第二次叫号才过去 **8 分钟**，`12:00` 留下的旧回调准时触发——因未核对本次叫号编号（`call_id`），直接把有效的新预约提前取消了。
 
-如果让写出这段代码的同一个会话去自查，它默认“一个顾客同一时刻只有一次叫号”，十有八九觉得逻辑没问题；人工复制代码去问另一个窗口时，只要顺手把前一个模型的思路说明粘了过去，第二个窗口也很容易顺着同一假设滑过去。
-
-本仓库的复核工具（[`relay/skill/review.md`](projects/multi-agent-handoff/relay/skill/review.md)）用**物理隔离会话**解决这个问题：
+要稳定抓出“作者压根没往那儿想”的漏洞，[`relay/skill/review.md`](projects/multi-agent-handoff/relay/skill/review.md) 采用**冻结候选版本 + 双独立只读会话背靠背盲审**：
 
 ![四套客户端启动规则、双会话隔离审查与本机文件总线结构图](docs/assets/architecture-overview.svg)
 
-1. **写码会话交出固定版本后停手**：主写窗口冻结当前候选版本；统筹窗口保留用户最初的原话与边界条件，在首轮评审前剥离作者自评、历史答案和统筹猜测。
-2. **自动派给两个全新的只读会话分别审查**：
-   - **两阶段黑箱回归会话（`blackbox`）**：先逐项核查 12 道通用可观察检查项（完整题库见 [`review_cases.json`](projects/multi-agent-handoff/relay/review_cases.json)，涵盖范围遗漏、最终用户可见步、相邻边界保护、重试恢复条件、产品缺陷与仿真误差区分等）；只有把这 12 项全部答完交卷，队列才会解锁该项目以前踩过的历史回归旧题发给它继续查（避免一开始就盯着旧错看而收窄视野）。
-   - **无题库对抗挑刺会话（`reverse`）**：只给原始需求、边界和冻结代码，不给任何题库、也不给作者解释，专门沿真实调用链找“什么可达场景下现有保护会失效”。
-3. **漏答自动拦截与独立复测**：只要有必查项漏答（哪怕其他回答里顺嘴提到了该题编号），队列也会自动卡住不放行（见 [`test_review.py`](projects/multi-agent-handoff/relay/test_review.py)）；修好代码后，必须由独立测试会话同时验证“旧计时器不误杀新预约”与“单次预约满十分钟正常到期”才算闭环。
+1. **冻结版本并剥离作者自辩**：开发窗停写交出固定版本；统筹窗保留用户原话与约束边界，在首轮盲审前彻底剥离作者的自我解释、历史答案与统筹猜测。
+2. **两间全新只读会话从不同视角独立首判**：
+   - **02A 两阶段黑箱回归窗（`blackbox` · 防旧错复发，同时防题库收窄视野）**：先逐项答完 [**12 道通用可观察检查题（`review_cases.json`）**](projects/multi-agent-handoff/relay/review_cases.json)——覆盖**交付范围与最终用户可见步**（`scope / result / boundary`）、**组件职责与局部全局取舍**（`ownership / burden / tradeoff`）、**多入口覆盖、真实数据依赖与重试恢复**（`coverage / dependency / recovery`）、以及**无对照不归因、区分产品故障与测试/仿真时钟误差**（`attribution / measurement / cost`）。只有 12 题全部交齐，队列才向该窗口解锁当前模块匹配的历史事故旧题。
+   - **02B 无题库对抗挑刺窗（`reverse` · 专挖预设盲区）**：不给任何检查清单，只拿原始需求、边界与冻结代码，沿真实调用链寻找可触发的反例并核查现有保护能否拦住。
+3. **漏答硬门禁与独立复测**：只要有必查题未正式作答（哪怕其他回答正文中顺带提到了该题号），队列仍保持锁定不放行（见 [`test_review.py`](projects/multi-agent-handoff/relay/test_review.py)）；修复后须由独立测试会话同时验证“旧回调不误杀新预约”与“单次叫号满十分钟正常到期”。
 
 ---
 
-## 三、Mac 多客户端自动派单与 Pulse 进度面板
+## 三、本机多模型自动协同与 Pulse 状态面板
 
-如果你在同一台 Mac 上同时打开 Codex 桌面端、Claude Code 终端、Antigravity（Gemini）和 DeepSeek Harness 干活，`projects/multi-agent-handoff` 负责**替你省掉在几个窗口之间来回复制粘贴的机械操作**：
+当你在同一台 Mac 上同时运行 Codex 桌面端、Claude Code CLI、Antigravity（Gemini）与 DeepSeek Harness 时，`projects/multi-agent-handoff` 把你从“切窗口复制粘贴的传话筒”解放出来，让你专注做目标定义与架构拍板：
 
-- **本地文件自动投递与唤醒**：统筹窗口发出任务后，请求原文、SHA-256 已读回执、审查报告和最终裁定全部保存为本机普通文件，并通过本地适配器自动唤醒对应的目标会话去读原件、干活、回信。
-- **区分“打开看过”和“真正验过”**：可选的 `Pulse` 侧边栏面板每 5 秒读取一次本地文件状态，清楚标出每个窗口当前是**已派发、已读、已交齐报告、已拍板，还是已完成独立复测**，哪个窗口卡住没交卷一眼就能看到。
+- **留在各自官方原生客户端工作，直接复用现有订阅额度**：无需把代码迁入第三方套壳界面，也不用额外配置按量计费的中转 API；日常只需在各窗口执行一次 `agent-handoff bind` 认领会话身份，之后在统筹窗用 `send` 或 `review launch` 派单，本地适配器即会自动唤醒目标客户端原地 `read` 与 `reply`。
+- **严格区分“打开看过”与“真正验过”**：本地文件总线与复核状态机分别记录**已投递 → SHA-256 已读回执 → 审查报告收齐 → 统筹记录裁定 → 独立复测通过**；可选的 `Pulse` 侧边栏面板每 5 秒轮询项目阶段进度、最新总线消息摘要及工作树/回执状态。
 
-[![Pulse 面板实时追踪本地派单、已读回执与独立审查状态](docs/assets/multi-agent-pulse-demo.gif)](docs/assets/multi-agent-pulse-demo.mp4)
+[![Pulse 面板实时轮询本机派单、已读回执与独立审查进度](docs/assets/multi-agent-pulse-demo.gif)](docs/assets/multi-agent-pulse-demo.mp4)
 
 <p align="center">
-  <a href="docs/assets/multi-agent-pulse-demo.mp4">1600×900 视频</a> · <a href="projects/multi-agent-handoff/README.md">macOS 本机安装与临时目录试跑步骤</a> · <a href="projects/multi-agent-handoff/pulse/README.md">Pulse 面板构建与配置</a>
+  <a href="docs/assets/multi-agent-pulse-demo.mp4">观看 1600×900 高清视频</a> · <a href="projects/multi-agent-handoff/README.md">macOS 本机安装与隔离目录试跑</a> · <a href="projects/multi-agent-handoff/pulse/README.md">Pulse 面板构建与配置</a>
 </p>
 
-### 仓库里具体有什么文件
+### 仓库文件结构
 
 ```text
 .
-├── skills/multi-agent-handoff/SKILL.md          # 可独立安装的跨会话交接与 12 项黑箱+对抗审查技能
+├── skills/multi-agent-handoff/SKILL.md          # 自包含的跨会话交接与双路盲审技能（内附 12 项通用检查判据）
 ├── projects/multi-agent-handoff/
 │   ├── rules/
-│   │   ├── team.md / team_en.md                 # 多客户端联动共同规则（开发测试分窗、禁摘要失真）
-│   │   ├── personal/{codex,claude,gemini,deepseek}/  # 四个客户端各自可独立复用的个人工程规则
-│   │   └── {codex,claude,gemini,deepseek}/      # 四个客户端接入协作时的项目启动规则
+│   │   ├── team.md / team_en.md                 # 多客户端协作共同规则（开发测试分窗、禁摘要失真）
+│   │   ├── personal/{codex,claude,gemini,deepseek}/  # 四客户端可单独复用的个人工程原则（中/英）
+│   │   └── {codex,claude,gemini,deepseek}/      # 四客户端多会话协作项目启动规则（中/英）
 │   ├── relay/
-│   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py  # 文件总线、双路审查状态机与 macOS 安装脚本
-│   │   ├── review_cases.json / review_cases_en.json  # 12 项通用黑箱可观察检查题库（中/英）
+│   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py  # 文件总线、双路审查状态机与 macOS 安装器
+│   │   ├── review_cases.json / review_cases_en.json  # 12 项通用可观察黑箱检查题库（中/英）
 │   │   └── test_*.py / test_deepseek_desktop.mjs     # 68 项 Python 标准库单测 + 3 项 Node 客户端适配测试
-│   └── pulse/                                   # 每 5 秒轮询本机协作状态的 Pulse 面板源码
-└── scripts/media/render.mjs                     # 仓库内演示视频、GIF 与 SVG 图表的代码渲染脚本
+│   └── pulse/                                   # 5 秒轮询本机协作状态的 Pulse 面板源码与构建脚本
+└── scripts/media/render.mjs                     # 仓库内演示视频、GIF 与 SVG 图表的确定性渲染脚本
 ```
 
 ---
 
 ## 适用范围与已知限制
 
-- **规则跨平台，自动总线仅限 macOS**：`rules/` 与 `skills/` 下的所有规则文档均为纯 Markdown，任何操作系统和项目都能直接拷走使用；`relay/install_local.py` 中的自动唤醒窗口与后台守护进程依赖 **macOS**（`launchd`、本地 Unix Socket 及各客户端在 Mac 上的本地会话目录）。
-- **离线测试只验流程，不测模型智商**：运行下方 71 项离线测试只写系统临时目录，用合成夹具验证文件锁、消息投递、已读回执和“漏答不放行”的状态机逻辑，无需联网或配置 API 密钥，也**不代表对大模型推理质量的评测**：
+- **规则与技能跨平台通用，自动窗口总线仅限 macOS**：`rules/` 与 `skills/` 下全部文件均为纯 Markdown，适用于 Linux、Windows 与 macOS 的任意代码库；`relay/install_local.py` 中的原生会话唤醒与后台常驻进程依赖 **macOS**（`launchd`、本地 Unix Socket 及各客户端本地会话目录）。
+- **离线测试验证的是队列与门禁状态机，而非大模型能力评测**：执行下方 71 项离线测试仅读写系统临时目录，用合成夹具核验文件锁、会话路由、已读回执与“漏答不放行”逻辑，无需联网或 API 密钥，也**不代表对真实模型推理质量的评测**：
   ```sh
   python3 -B -m unittest discover -s projects/multi-agent-handoff/relay
   node --test projects/multi-agent-handoff/relay/test_deepseek_desktop.mjs
   ```
-- **接入真实客户端前请先备份配置**：执行 `install_local.py` 连接本机真实客户端时，脚本会向 `~/.codex`、`~/.claude`、`~/.gemini`、`~/.dsh` 与 `~/Library/LaunchAgents` 写入启动规则块、钩子和三个后台 worker。动手前请先备份上述目录并在测试账户试跑；模型登录态与额度仍由各客户端自行管理。
-- **开源许可**：采用 [MIT 许可证](LICENSE) 发布。
+- **接入真实客户端前请先备份用户目录**：运行 `install_local.py` 会向 `~/.local`（CLI 与运行文件）、`~/.codex`、`~/.claude`、`~/.gemini`（含 Antigravity sidecar 与命令白名单）、`~/.dsh` 与 `~/Library/LaunchAgents` 写入启动规则块、钩子与三个后台 worker。实装前请备份上述目录并在测试账户验证；模型登录态与调用额度仍由各原生客户端自行管理。
+- **开源许可**：[MIT License](LICENSE)。
