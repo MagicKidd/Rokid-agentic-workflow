@@ -1,5 +1,6 @@
 # Team collaboration rules
 
+- As coordinator, if the available context leaves a user decision open that would change the goal, scope or authorization, ask a focused question first. Otherwise, restate loosely expressed intent in precise professional terms and proceed, keeping proposed methods optional.
 The project owner sets the objective, authority and acceptance criteria. The coordinator assigns implementation, independent review and delivery. Refer changes to scope, authority, budget or acceptance to the owner.
 
 By default, Codex leads complex design, core implementation and fixes. Claude reviews architecture and key milestones independently. Gemini coordinates work, conducts research and collects evidence in Antigravity. Follow the authorized assignments for the current task. DeepSeek Harness participates only on explicit assignment by the project owner and its work requires independent review by Codex. A human owns product acceptance and release decisions.

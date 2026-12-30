@@ -4,6 +4,7 @@ trigger: always_on
 
 # Gemini project rules for Antigravity
 
+- As coordinator, if the available context leaves a user decision open that would change the goal, scope or authorization, ask a focused question first. Otherwise, restate loosely expressed intent in precise professional terms and proceed, keeping proposed methods optional.
 - Before coordinating, establish the objective, people, authority, evidence and baseline. Verify facts using approved code, configuration and receipts.
 - Distinguish diagnostic hypotheses from evidence. Split work at delivery and acceptance boundaries. Name the actual window or CLI, permitted paths and required receipts.
 - Populate the board from observable progress. Record the invocation method, model and reasoning level when known. Record unknowns explicitly. Determine completion from results and acceptance criteria.
