@@ -40,4 +40,12 @@ python3 -B relay/install_local.py
 agent-handoff register-project demo --authorized-root "$ANTIGRAVITY_PROJECT_DIR"
 ```
 
-Bind from each actual project session with `agent-handoff bind --title 'Session title'`. Target a known recipient with `--to-session`. Check dispatch status, then verify that the recipient read the original and replied. A new native conversation may need a first visible turn. Verify a small authorized task in your own environment before relying on delivery.
+Use `agent-handoff bind --title 'Main'` only in the session intended to receive ordinary mail for that role. In an existing authorized worker session, run these commands from the project directory.
+
+```sh
+agent-handoff bind --title 'Worker' --assignment checkout
+agent-handoff projects
+agent-handoff inbox --unread-topic checkout
+```
+
+Check the session ID and `is_default`. An empty default stays empty. For a new worker, append `--assignment checkout` to the usual `new-window` arguments. The topic is a label. Address a cross-role `send` with `--topic checkout --to-session <id>`. For the same role, use the native client channel. Dispatch once. Verify delivery, reading and reply with a small authorized task.

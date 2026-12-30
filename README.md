@@ -14,8 +14,8 @@
 </p>
 
 <p>
-  Stop feeding every AI coding client the same generic prompt—and stop letting the session that wrote a bug review its own diff.<br>
-  Drop each model’s tailored engineering rules into any repo standalone, or coordinate all four native clients on macOS.
+  Pick engineering rules for your client, or have two independent sessions review the same delivery from different angles.<br>
+  On a Mac, route work to a specific session and trace corrections, review decisions and retests.
 </p>
 
 </div>
@@ -71,19 +71,19 @@ Per-model rules discipline coding habits, yet cannot remove **same-context ancho
   <a href="docs/assets/hero-workflow-demo.mp4">Watch 1600×880 HD MP4</a> · <a href="projects/multi-agent-handoff/relay/review_cases_en.json">12 Black-Box Checks JSON</a> · <a href="projects/multi-agent-handoff/relay/skill/review_en.md">Review CLI Reference</a>
 </p>
 
-In a simple *"10 minutes to pick up after being called"* requirement: if a customer is called at `12:00`, leaves, rejoins, and gets called again at `12:02`, an expiry callback keyed only on `customer_id` instead of `call_id` fires at `12:10` and cancels the active reservation after 8 minutes. `Quartet` catches unstated assumptions by physically separating the contexts:
+In a simple *"10 minutes to pick up after being called"* requirement: if a customer is called at `12:00`, leaves, rejoins, and gets called again at `12:02`, an expiry callback keyed only on `customer_id` instead of `call_id` fires at `12:10` and cancels the active reservation after 8 minutes. Two independent reviews can expose different assumptions in that flow.
 
 ![Four per-model rule sets, two isolated read-only review rooms, and the local macOS file bus](docs/assets/architecture-en.png)
 
-- **Freeze candidate, strip self-justifications**: The builder stops writing and hands off an immutable version; the coordinator preserves verbatim user wording while stripping author rationales, past answers, and guesses prior to first judgment.
+- **Give reviewers the same starting point.** Two fresh read-only sessions receive the frozen version, original request, design intent, authorized dependencies and observations. Keep answer keys, peer verdicts and leading guesses out of the first pass. Identify any missing evidence.
 - **Two-stage black-box (`02A`) + zero-rubric challenger (`02B`)**: Room A must answer all [**12 universal observable checks**](projects/multi-agent-handoff/relay/review_cases_en.json) (uncovered scope, final user-visible step, retry recovery, product-vs-simulation error separation, etc.) before unlocking historical bugs for that module; Room B sees zero checklists and hunts reachable failure paths from real callers.
-- **Hold-on-omitted-item gate & independent retest**: Any unanswered check keeps follow-up stages locked even if mentioned in prose elsewhere ([`test_review.py`](projects/multi-agent-handoff/relay/test_review.py)), and fixes close only after an independent test session verifies both paths.
+- **Trace the customer experience to the implementation.** A second call should give the customer ten full minutes. Trace the callback, suggest a feasible fix and explain its cost. Developers can choose a better implementation. The coordinator weighs the impact of changing the code or keeping it, then requests independent checks for both the stale callback and normal expiry.
 
 ---
 
 ## 3. Native macOS Coordination & Pulse Monitor
 
-When running Codex Desktop, Claude Code CLI, Antigravity, and DeepSeek Harness side by side on one Mac, **each model stays inside its official native client—reusing your existing logins and monthly subscriptions** with zero proxy APIs or manual clipboard relays:
+Codex, Claude Code, Antigravity and DeepSeek Harness exchange requests and receipts through local files on one Mac. Each client uses its own authentication, model access and usage limits.
 
 [![Pulse monitor tracking local file handoffs, SHA-256 read receipts, and isolated review completion](docs/assets/multi-agent-pulse-demo.gif)](docs/assets/multi-agent-pulse-demo.mp4)
 
@@ -91,8 +91,10 @@ When running Codex Desktop, Claude Code CLI, Antigravity, and DeepSeek Harness s
   <a href="docs/assets/multi-agent-pulse-demo.mp4">Watch 1600×860 HD MP4</a> · <a href="projects/multi-agent-handoff/README_en.md">macOS Setup Guide</a> · <a href="projects/multi-agent-handoff/pulse/README_en.md">Pulse Configuration</a>
 </p>
 
-- **In-place session wakeup**: Bind each active window once via `agent-handoff bind`; when the coordinator runs `send` or `review launch`, local adapters wake the target client in place to `read` and `reply`.
-- **“Opened” is never confused with “verified”**: The local file bus and review state machine record distinct receipts for **sent → SHA-256 read → complete reports → recorded decision → independent retest**, while `Pulse` polls stage progress, message summaries, and worktree receipts every 5 seconds.
+- **Route work to a dedicated session.** Plain `bind` sets the role’s default. Register a worker with `--assignment <topic>` to preserve that default. Registration records the assignment. Use `--to-session` for the actual cross-role delivery. See the [setup example](projects/multi-agent-handoff/README_en.md).
+- **Check for corrections before retrying.** `inbox --unread-topic <topic>` lists matching unread mail for this session without consuming it. Read the original, adjust the affected steps and continue other authorized work. Check ambiguous delivery against the original request before retrying.
+- **Resume formal review.** A normal coordinator `read` of a formal review reply resumes collection. Raw and paged reads only retrieve text. Complete missing answers and reopen affected work if evidence changes.
+- **Separate reading from acceptance.** A receipt confirms the message was opened. Once reports arrive, the coordinator checks evidence and records the decision and independent retest. Pulse refreshes every five seconds.
 
 ---
 
@@ -121,7 +123,7 @@ python3 -B -m unittest discover -v -s quartet/projects/multi-agent-handoff/relay
 > Full macOS wiring guide: [`projects/multi-agent-handoff/README_en.md`](projects/multi-agent-handoff/README_en.md).
 
 <details>
-<summary>Repository layout & full 71-test offline suite</summary>
+<summary>Repository layout & full 74-test offline suite</summary>
 
 ```text
 .
@@ -134,12 +136,12 @@ python3 -B -m unittest discover -v -s quartet/projects/multi-agent-handoff/relay
 │   ├── relay/
 │   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py
 │   │   ├── review_cases.json / review_cases_en.json  # 12 universal observable black-box checks (ZH / EN)
-│   │   └── test_*.py / test_deepseek_desktop.mjs     # 68 Python stdlib tests + 3 Node adapter tests
+│   │   └── test_*.py / test_deepseek_desktop.mjs     # 71 Python stdlib tests + 3 Node adapter tests
 │   └── pulse/                                   # 5-second polling Pulse status panel source
 └── scripts/media/render.mjs                     # Chromium @2x + FFmpeg bilingual visual renderer
 ```
 
-Run all 71 offline tests locally (Python 3.11+ stdlib & Node.js 22; writes only to temp directories):
+Run all 74 offline tests locally (Python 3.11+ stdlib & Node.js 22; writes only to temp directories):
 ```sh
 python3 -B -m unittest discover -s projects/multi-agent-handoff/relay
 node --test projects/multi-agent-handoff/relay/test_deepseek_desktop.mjs
@@ -150,5 +152,5 @@ node --test projects/multi-agent-handoff/relay/test_deepseek_desktop.mjs
 ### Scope & Known Limitations
 
 - **Rules & skill work everywhere; automated window bus is macOS-only**: Everything under `rules/` and `skills/` is plain Markdown for Linux, Windows, or macOS. Automated window wakeup in `install_local.py` requires macOS (`launchd`, local Unix domain sockets, and local client session stores).
-- **Offline tests verify queue & gate mechanics, not live LLM quality**: The 71 offline tests exercise file locking, read receipts, and hold-on-missing-answer gating using synthetic fixtures (zero network or API keys).
+- **Test scope.** Temporary fixtures exercise locking, targeted delivery, retries, receipts and incomplete reports. Live client wakeup and model judgment require separate evaluation.
 - **Back up user directories before live installation**: `install_local.py` writes to `~/.local`, `~/.codex`, `~/.claude`, `~/.gemini` (including the Antigravity sidecar/allowlist), `~/.dsh`, and `~/Library/LaunchAgents` (injecting the Chinese collaboration block by default; English equivalents live under `rules/*/*_en.md` and `relay/skill/SKILL_en.md`). Back up first and test in a separate macOS user account. Released under the [MIT License](LICENSE).

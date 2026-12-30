@@ -15,7 +15,7 @@ I = {"type": "integer"}
 B = {"type": "boolean"}
 FIELDS = {
     "projects": ({"project": S}, []),
-    "bind": ({"project": S, "title": S, "mode": S, "model": S, "effort": S}, ["title"]),
+    "bind": ({"project": S, "title": S, "assignment": S, "mode": S, "model": S, "effort": S}, ["title"]),
     "send": (
         {
             "to": S,
@@ -103,6 +103,7 @@ def call(bus, name, args, role, session, cwd, scope=None):
                 session,
                 cwd,
                 args["title"],
+                assignment=args.get("assignment"),
                 mode=args.get("mode"),
                 model=args.get("model"),
                 effort=args.get("effort"),

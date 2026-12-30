@@ -40,7 +40,7 @@ from room_clients import (
     new_window,
     notice,
 )
-from windows import ROLES, SESSION_ENV, identity
+from windows import ROLES, SESSION_ENV, identity, label
 
 
 CODEX_RETRY_DELAYS = (10, 30, 60, 300)
@@ -392,6 +392,7 @@ def main(argv=None):
     new.add_argument("--role", choices=ROLES, required=True)
     new.add_argument("--client-cwd", type=Path, required=True)
     new.add_argument("--title", required=True)
+    new.add_argument("--assignment", type=label, help="Record the task topic without changing default delivery")
     new.add_argument("--model")
     new.add_argument("--effort")
     run = sub.add_parser("run")
@@ -440,12 +441,15 @@ def main(argv=None):
                 s,
                 args.client_cwd,
                 args.title,
+                assignment=args.assignment,
                 model=args.model,
                 effort=args.effort,
             )
         elif action == "isolate-interrupted":
             isolate(bus, bus.find(args.id))
             result = args.id
+        elif action == "bind" and args.default and args.assignment is not None:
+            cli.error("Use either --assignment or --default")
         elif action == "projects":
             result = call(
                 bus, action, {"project": args.project}, None, None, Path.cwd()

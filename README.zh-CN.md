@@ -14,8 +14,8 @@
 </p>
 
 <p>
-  不拿同一句空泛提示词对付所有 AI，也不让写出漏洞的会话批改自己的代码。<br>
-  单开任一工具可直接复用它的专属工程规则；在 Mac 上可将四个官方客户端连成自动交接的协同团队。
+  单独使用适合你客户端的工程规则，或让两个独立会话从不同角度检查同一份交付。<br>
+  在 Mac 上，你还可以把任务交给指定窗口，追踪中途纠正、审核意见和复测结果。
 </p>
 
 </div>
@@ -70,19 +70,19 @@
   <a href="docs/assets/hero-workflow-demo-zh.mp4">观看 1600×880 高清原片</a> · <a href="projects/multi-agent-handoff/relay/review_cases.json">12 项通用黑箱检查题库</a> · <a href="projects/multi-agent-handoff/relay/skill/review.md">阶段复核命令说明</a>
 </p>
 
-以“顾客叫到号后有十分钟取餐”为例：`12:00` 首次叫号退出、`12:02` 重新排队再叫号，若到期回调只认 `customer_id` 而不核对本次 `call_id`，`12:10` 旧计时器就会把刚过 8 分钟的有效新预约提前取消。`Quartet` 通过物理拆窗拦截此类盲区：
+以“顾客叫到号后有十分钟取餐”为例：`12:00` 首次叫号退出、`12:02` 重新排队再叫号，若到期回调只认 `customer_id` 而不核对本次 `call_id`，`12:10` 旧计时器就会把刚过 8 分钟的有效新预约提前取消。两位审核者可以从不同角度检查这条路径。
 
 ![四套模型规则、双独立只读盲审室与本机文件总线结构图](docs/assets/architecture-zh.png)
 
-- **冻结版本，剥离自辩**：开发窗停写交出固定版本；统筹保留用户原话与边界，首轮盲审前剥离作者自评、历史答案与统筹猜测。
+- **让两位审核者看清同一个目标。** 给两个全新只读会话提供固定版本、用户原话、设计意图和获准的依赖与实测记录。保留原始材料，首轮隐藏参考答案、其他人的结论与引导性猜测。缺材料时标明哪一步还无法验证。
 - **两阶段黑箱（`02A`）+ 无题库反审（`02B`）**：黑箱窗必须先答完 [**12 道通用可观察判据**](projects/multi-agent-handoff/relay/review_cases.json)（范围遗漏、最终用户可见步、重试恢复、产品缺陷与仿真时钟误差剥离等）才解锁模块历史旧题；反审窗零题库直追真实调用链上的可达反例。
-- **漏答硬拦截与独立复测**：任一必查项未正式作答（哪怕其他回答顺带提到了该题号），队列仍保持锁定（见 [`test_review.py`](projects/multi-agent-handoff/relay/test_review.py)），修复后由独立测试窗验证双路径闭环。
+- **从体验追到实现。** 顾客第二次叫号后应拿到完整十分钟。审核者要沿实际触发路径找到原因，给出可行改法、代价和验证办法。开发者可以采用等效或更好的实现。统筹比较改与不改的影响，复测旧计时器误触和正常到期两条路径。
 
 ---
 
 ## 三、原生协同：留在官方客户端，本机自动交接
 
-在同一台 Mac 上并行使用 Codex 桌面端、Claude Code CLI、Antigravity 与 DeepSeek Harness 时，无需把代码迁入第三方套壳界面，**直接复用各官方客户端已有登录态与包月订阅**，免去人肉切窗口复制粘贴：
+在同一台 Mac 上，Codex、Claude Code、Antigravity 和 DeepSeek Harness 可以通过本地文件交换任务与回执。各端沿用自己的登录、模型权限和用量限制。
 
 [![Pulse 状态面板实时追踪本机派单、已读回执与异席盲审进度](docs/assets/multi-agent-pulse-demo-zh.gif)](docs/assets/multi-agent-pulse-demo-zh.mp4)
 
@@ -90,8 +90,10 @@
   <a href="docs/assets/multi-agent-pulse-demo-zh.mp4">观看 1600×860 高清原片</a> · <a href="projects/multi-agent-handoff/README.md">macOS 本机接入指南</a> · <a href="projects/multi-agent-handoff/pulse/README.md">Pulse 面板配置</a>
 </p>
 
-- **原地自动唤醒**：各窗口首次执行 `agent-handoff bind` 认领身份后，统筹窗调用 `send` 或 `review launch` 派单，本地适配器即自动唤醒目标会话原地 `read` 与 `reply`。
-- **已读不等于验收通过**：本地文件总线与复核状态机严格区分**已投递 → SHA-256 已读 → 报告收齐 → 统筹裁定 → 独立复测**；可选的 `Pulse` 侧栏每 5 秒轮询阶段进度、最新消息摘要与工作树回执。
+- **把任务送到专窗。** 普通 `bind` 会设置该角色的默认收件人。给开发专窗登记 `--assignment <议题>` 可以保留原有默认。登记只记录分工，跨角色派单用 `--to-session` 指定接收人。见[接入示例](projects/multi-agent-handoff/README.md)。
+- **在下一次尝试前查收纠正。** `inbox --unread-topic <议题>` 只列出本窗对应的未读消息。读原件后调整受影响的工作，其他获准任务继续。投递状态不明时先查原单，避免重复动工。
+- **接着处理审核回信。** 统筹正常 `read` 正式回信时会继续收集报告。原文和分页读取只取文本。漏答时补齐缺项，证据发生变化时重审受影响部分。
+- **分清已读和验收。** 已读只能证明打开过原件。报告收齐后，统筹还要核对证据、记录决定和独立复测结果。Pulse 每 5 秒刷新进度。
 
 ---
 
@@ -120,7 +122,7 @@ python3 -B -m unittest discover -v -s quartet/projects/multi-agent-handoff/relay
 > 完整本机接入步骤见 [`projects/multi-agent-handoff/README.md`](projects/multi-agent-handoff/README.md)。
 
 <details>
-<summary>查看仓库目录结构与全量 71 项离线测试命令</summary>
+<summary>查看仓库目录结构与全量 74 项离线测试命令</summary>
 
 ```text
 .
@@ -133,7 +135,7 @@ python3 -B -m unittest discover -v -s quartet/projects/multi-agent-handoff/relay
 │   ├── relay/
 │   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py
 │   │   ├── review_cases.json / review_cases_en.json  # 12 项通用可观察黑箱题库（中/英）
-│   │   └── test_*.py / test_deepseek_desktop.mjs     # 68 项 Python 单测 + 3 项 Node 适配测试
+│   │   └── test_*.py / test_deepseek_desktop.mjs     # 71 项 Python 单测 + 3 项 Node 适配测试
 │   └── pulse/                                   # 5 秒轮询的 Pulse 状态面板源码
 └── scripts/media/render.mjs                     # Chromium @2x + FFmpeg 双语视觉渲染脚本
 ```
@@ -149,5 +151,5 @@ node --test projects/multi-agent-handoff/relay/test_deepseek_desktop.mjs
 ### 适用边界与已知限制
 
 - **纯文本规则跨平台，自动唤醒仅限 macOS**：`rules/` 与 `skills/` 适用于任意操作系统；`install_local.py` 的原生会话唤醒依赖 macOS（`launchd`、本地 Unix Socket 与客户端本地会话目录）。
-- **离线单测只验状态机，不测模型推理能力**：71 项离线测试使用合成夹具验证文件锁、回执与“漏答不放行”门禁逻辑，无需联网或 API 密钥，不代表对大模型智商的评测。
+- **验证范围。** 上述测试覆盖文件锁、定向收件、重试、回执与缺项处理。它们使用临时数据，无法证明真实客户端必然唤醒，也无法评价模型判断质量。
 - **实装前请备份用户配置**：运行 `install_local.py` 会写入 `~/.local`、`~/.codex`、`~/.claude`、`~/.gemini`（含 Antigravity sidecar 与命令白名单）、`~/.dsh` 及 `~/Library/LaunchAgents`，请先备份并在测试账户验证。采用 [MIT License](LICENSE) 开源。

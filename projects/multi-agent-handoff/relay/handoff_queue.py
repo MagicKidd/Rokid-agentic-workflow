@@ -164,7 +164,11 @@ class Bus:
         mode=None,
         model=None,
         effort=None,
+        assignment=None,
     ):
+        if assignment is not None:
+            label(assignment)
+            default = False
         session = address(role, session)
         if (model is not None or effort is not None) and role not in ("codex", "opus"):
             raise ValueError(
@@ -202,6 +206,8 @@ class Bus:
                 mode="discuss",
             )
             members.append(item)
+        if assignment is not None:
+            item["assignment"] = assignment
         if title:
             item["title"] = title_text(title)
         if mode:
@@ -212,7 +218,9 @@ class Bus:
             item["model"] = model
         if effort is not None:
             item["effort"] = effort
-        if default or not any(w["is_default"] and w["role"] == role for w in members):
+        if default or (not item.get("assignment") and not any(
+            w["is_default"] and w["role"] == role for w in members
+        )):
             for w in members:
                 if w["role"] == role:
                     w["is_default"] = w is item
@@ -231,6 +239,7 @@ class Bus:
         mode=None,
         model=None,
         effort=None,
+        assignment=None,
     ):
         base = self.base(self.locate(cwd, project))
         with lock(self.root / ".registry.lock"), lock(base / ".lock"):
@@ -244,6 +253,7 @@ class Bus:
                 mode,
                 model=model,
                 effort=effort,
+                assignment=assignment,
             )
 
     def _states(self, base):

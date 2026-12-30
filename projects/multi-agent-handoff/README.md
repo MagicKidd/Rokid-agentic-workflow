@@ -40,6 +40,14 @@ python3 -B relay/install_local.py
 agent-handoff register-project demo --authorized-root "$ANTIGRAVITY_PROJECT_DIR"
 ```
 
-在各真实项目会话运行 `agent-handoff bind --title '会话标题'`。跨窗口任务传入明确的 `--to-session`。发件后查 `status`，业务结果以目标窗 `read` 和 `reply` 为准。可通过 CLI 的各子命令 `--help` 查参数。首次启用的原生对话需要能进入真实客户端，使用前先做有授权的小任务验收。
+只在需要成为默认收件人的窗口运行 `agent-handoff bind --title '主窗'`。假设已有一个获准的独立开发窗，在开发窗的项目目录运行下列命令。
+
+```sh
+agent-handoff bind --title 'Worker' --assignment checkout
+agent-handoff projects
+agent-handoff inbox --unread-topic checkout
+```
+
+核对会话号和 `is_default`。原来没有默认窗口时仍保持空缺。新建专窗可在原有 `new-window` 参数后加 `--assignment checkout`。议题名只做登记，不能用来寻址。跨角色派单时在 `send` 中加 `--topic checkout --to-session <会话号>`。同角色用客户端原生通道。只派一次。先用获准的小任务核实投递、已读与回信。
 
 公开包中的模型默认值为示例，可在建窗或派单时通过 `--model` 指定账户可用的型号。

@@ -419,6 +419,42 @@ class CollaborationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "message digest mismatch"):
             self.bus.read(altered["id"], "gemini", self.ids["gemini"], self.project)
 
+    def test_assignment_preserves_delivery_and_remains_addressable(self):
+        import contextlib
+        import io
+        from windows import window
+        sid = str(uuid.uuid4())
+        argv = ["--root", str(self.bus.root), "new-window", "--project", self.base.name,
+                "--role", "codex", "--client-cwd", str(self.project), "--title", "implementation",
+                "--assignment", "fit-1"]
+        with patch.object(relay, "new_window", return_value=sid), patch.object(
+            Path, "cwd", return_value=self.project
+        ), contextlib.redirect_stdout(io.StringIO()):
+            relay.main(argv)
+        info = load(self.base / "PROJECT.json")
+        self.assertEqual(window(info, "codex")["session_id"], self.ids["codex"])
+        self.assertFalse(window(info, "codex", sid)["is_default"])
+        self.assertEqual(window(info, "codex", sid)["assignment"], "fit-1")
+        self.assertEqual(self.send("codex", to_session=sid)["target"]["session_id"], sid)
+        self.assertEqual(self.send("codex")["target"]["session_id"], self.ids["codex"])
+
+    def test_first_targeted_registration_keeps_default_empty(self):
+        from windows import window
+        sid = str(uuid.uuid4())
+        for _ in range(2):
+            call(self.bus, "bind", dict(title="worker", assignment="fit-2"),
+                 "opus", sid, self.work)
+        self.bus.send("opus", sid, self.work, "gemini", "ready", topic="fit-2")
+        info = load(self.base / "PROJECT.json")
+        self.assertEqual(sum(w["session_id"] == sid for w in info["windows"]), 1)
+        self.assertFalse(window(info, "opus", sid)["is_default"])
+        with self.assertRaises(ValueError):
+            window(info, "opus")
+        with self.assertRaises(ValueError):
+            call(self.bus, "bind", dict(title="invalid", assignment="../wrong"),
+                 "opus", sid, self.work)
+        self.assertEqual(info, load(self.base / "PROJECT.json"))
+
     def test_unread_topic_is_local_and_non_consuming(self):
         sid = self.ids["gemini"]
         other = str(uuid.uuid4())
