@@ -239,6 +239,8 @@ def dispatch(bus, s):
             reason = str(exc)
         with lock(base / ".lock"):
             if bus.status(s)["read"]:
+                # The native call returned after the recipient had already fetched the message.
+                bus.event(s, "fetched", session=w["session_id"])
                 bus.clear_retry(s)
                 if role != "gemini" and active.exists():
                     active.unlink()

@@ -791,6 +791,30 @@ class CollaborationTest(unittest.TestCase):
         )
         self.assertIn("native desktop queue accepted", self.bus.events(work)[-1]["reason"])
 
+    def test_early_read_releases_next_delivery_after_native_return(self):
+        first = self.send("codex", mode="work")
+        follow = self.send("codex", mode="work")
+        delivered = []
+
+        def receive(s, *args, **kwargs):
+            delivered.append(s["id"])
+            if s is first:
+                self.bus.read(s["id"], "codex", self.ids["codex"], self.project)
+                self.assertEqual("dispatching", self.bus.status(s)["wake"])
+            return True
+
+        with (
+            patch.object(relay, "command", return_value=(["/resume"], "notice")),
+            patch.object(relay.subprocess, "check_output", return_value=""),
+            patch.object(relay.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")),
+            patch.object(relay, "delivered", side_effect=receive),
+        ):
+            relay.dispatch(self.bus, first)
+            relay.dispatch(self.bus, follow)
+        self.assertEqual([first["id"], follow["id"]], delivered)
+        self.assertEqual("fetched", self.bus.status(first)["wake"])
+        self.assertEqual("sent", self.bus.status(follow)["wake"])
+
     def test_codex_retrying_discuss_does_not_head_of_line_block_work_queue(self):
         discuss = self.send("codex", mode="discuss")
         work = self.send("codex", mode="work")

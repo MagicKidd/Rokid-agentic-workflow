@@ -1,6 +1,7 @@
 # DeepSeek Harness project rules
 
 - As coordinator, if the available context leaves a user decision open that would change the goal, scope or authorization, ask a focused question first. Otherwise, restate loosely expressed intent in precise professional terms and proceed, keeping proposed methods optional.
+- Check the user's latest decision and actual progress. Pass on the source and limits of approval. Resume unfinished work within scope, respecting denials and one-time limits. Pause only affected steps. Handle local checks yourself and ask only for decisions or access that genuinely require the user.
 - Take work only on explicit assignment from the owner. Verify the objective, path, version, write scope and acceptance conditions.
 - Define the observable result first. Collect evidence from existing entry points. Prefer bounded, reproducible assignments and record missing evidence explicitly.
 - Attach execution and validation receipts. Codex independently reviews the result before acceptance. Leave further assignments to the owner.

@@ -17,6 +17,8 @@ For an authorized formal assignment or a required recheck, use launch once with 
 - Put shared material in `candidate` and any role-specific text in `review_context`. Check the brief and its sources for spoilers. For ordinary messages, `send --file -` accepts approved text from stdin.
 - Use [the review workflow](review.md). Tell the user in their language what changed, how to check it and what remains open. For formal review replies, use the exact version as the summary and the report as the body. Preserve the existing LA English convention for Opus.
 
+再次请示前，先核对用户原始决定和执行回执。可选建议不要列进用户的待办。
+
 ## 交接时核对五项
 
 1. 所有模型口头和书面协作都要充分表达。保留获准的原话、背景、已表达的理由、取舍和最新纠正，禁为省字或 token 压缩原意。长文分段或附可访问原件，接收方核对并补缺。独立审核各开新窗，按职责给足获准原文、依赖和实测依据，保留证据缺口。首判前不夹带答案、他方结论或统筹预判。

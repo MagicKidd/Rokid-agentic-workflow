@@ -31,6 +31,8 @@ For an authorized formal assignment or a required recheck, use launch once with 
 - Put shared material in `candidate` and any role-specific text in `review_context`. Check the brief and its sources for spoilers. For ordinary messages, `send --file -` accepts approved text from stdin.
 - Use [the review workflow](review_en.md). Tell the user in their language what changed, how to check it and what remains open. For formal review replies, use the exact version as the summary and the report as the body. Preserve the existing LA English convention for Opus.
 
+Before asking again, verify the original decision and receipts. Keep optional proposals off the user's to-do list.
+
 ## Five checks at handoff
 
 1. In every spoken or written exchange, preserve the authorized original, context, stated reasons, tradeoffs and latest corrections. Never sacrifice meaning to save words or tokens. Split long material or link an accessible original. Verify receipt and recover missing content. Start each independent review in a fresh session. Include the approved originals, dependencies and measurements each role needs. Flag gaps. Withhold answer keys, other verdicts and the coordinator’s predictions until the first assessment.
