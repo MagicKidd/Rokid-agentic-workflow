@@ -44,8 +44,8 @@ automate dispatch on macOS via `projects/multi-agent-handoff/relay`.
    independent retest. Reopen changed evidence in a fresh round. Never infer
    approval to publish.
 
-See the [12 shared black-box check definitions (`review_cases_en.json`)](https://github.com/MagicKidd/agentic-coding-workflow/blob/HEAD/projects/multi-agent-handoff/relay/review_cases_en.json),
-[setup and client requirements](https://github.com/MagicKidd/agentic-coding-workflow/blob/HEAD/projects/multi-agent-handoff/README_en.md),
-[handoff guide](https://github.com/MagicKidd/agentic-coding-workflow/blob/HEAD/projects/multi-agent-handoff/relay/skill/SKILL_en.md),
-[review commands and JSON fields](https://github.com/MagicKidd/agentic-coding-workflow/blob/HEAD/projects/multi-agent-handoff/relay/skill/review_en.md)
-and [team rules](https://github.com/MagicKidd/agentic-coding-workflow/blob/HEAD/projects/multi-agent-handoff/rules/team_en.md).
+See the [12 shared black-box check definitions (`review_cases_en.json`)](https://github.com/MagicKidd/quartet/blob/HEAD/projects/multi-agent-handoff/relay/review_cases_en.json),
+[setup and client requirements](https://github.com/MagicKidd/quartet/blob/HEAD/projects/multi-agent-handoff/README_en.md),
+[handoff guide](https://github.com/MagicKidd/quartet/blob/HEAD/projects/multi-agent-handoff/relay/skill/SKILL_en.md),
+[review commands and JSON fields](https://github.com/MagicKidd/quartet/blob/HEAD/projects/multi-agent-handoff/relay/skill/review_en.md)
+and [team rules](https://github.com/MagicKidd/quartet/blob/HEAD/projects/multi-agent-handoff/rules/team_en.md).
