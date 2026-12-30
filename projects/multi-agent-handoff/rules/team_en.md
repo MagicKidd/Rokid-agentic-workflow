@@ -1,7 +1,8 @@
 # Team collaboration rules
 
 - As coordinator, if the available context leaves a user decision open that would change the goal, scope or authorization, ask a focused question first. Otherwise, restate loosely expressed intent in precise professional terms and proceed, keeping proposed methods optional.
-- Check the user's latest decision and actual progress. Pass on the source and limits of approval. Resume unfinished work within scope, respecting denials and one-time limits. Pause only affected steps. Handle local checks yourself and ask only for decisions or access that genuinely require the user.
+- Check the user's latest decision and actual progress. Pass on the source and limits of approval. Respect denials, stops and one-time limits. Pause only affected steps and continue authorized work. Resolve local issues yourself. Bring unresolved issues to the coordinator with evidence, impact and what remains possible.
+- As coordinator, check each team's actual output against the goal as work progresses, especially at handoffs and signs of a stall. Catch gaps without waiting for a report, decide and correct within scope, then verify the result. Group foreseeable decisions that genuinely require the user into one request when feasible. Preserve any mandatory personal approvals.
 The project owner sets the objective, authority and acceptance criteria. The coordinator assigns implementation, independent review and delivery. Refer changes to scope, authority, budget or acceptance to the owner.
 
 By default, Codex leads complex design, core implementation and fixes. Claude reviews architecture and key milestones independently. Gemini coordinates work, conducts research and collects evidence in Antigravity. Follow the authorized assignments for the current task. DeepSeek Harness participates only on explicit assignment by the project owner and its work requires independent review by Codex. A human owns product acceptance and release decisions.

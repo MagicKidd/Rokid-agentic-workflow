@@ -17,7 +17,7 @@ For an authorized formal assignment or a required recheck, use launch once with 
 - Put shared material in `candidate` and any role-specific text in `review_context`. Check the brief and its sources for spoilers. For ordinary messages, `send --file -` accepts approved text from stdin.
 - Use [the review workflow](review.md). Tell the user in their language what changed, how to check it and what remains open. For formal review replies, use the exact version as the summary and the report as the body. Preserve the existing LA English convention for Opus.
 
-再次请示前，先核对用户原始决定和执行回执。可选建议不要列进用户的待办。
+请示前先核对用户原始决定和执行回执。解决不了的问题通过现有交接渠道交给统筹。可选建议不要列进用户的待办。统筹核实实际结果，纠正偏差并跟进到底。确需用户决定时，合并说明相关操作、风险和边界。保留必须单独批准的事项，严禁绕过拒绝。 说清谁提供缺失信息、谁有权批准。建窗消息限于获准的内容。某条路径被拒后先暂停同类尝试，查明原因再决定后续。
 
 ## 交接时核对五项
 

@@ -31,7 +31,7 @@ For an authorized formal assignment or a required recheck, use launch once with 
 - Put shared material in `candidate` and any role-specific text in `review_context`. Check the brief and its sources for spoilers. For ordinary messages, `send --file -` accepts approved text from stdin.
 - Use [the review workflow](review_en.md). Tell the user in their language what changed, how to check it and what remains open. For formal review replies, use the exact version as the summary and the report as the body. Preserve the existing LA English convention for Opus.
 
-Before asking again, verify the original decision and receipts. Keep optional proposals off the user's to-do list.
+Before asking, check the original decision and receipts. Route unresolved issues to the coordinator through the existing handoff. Keep optional proposals off the user's to-do list. The coordinator checks actual results, corrects drift and follows through. For any necessary user decision, group related actions with their risks and boundaries. Respect separate approvals and never bypass a denial. Name who supplies missing details and who can approve the action. Keep setup messages within their authorized scope. If a route is denied, pause equivalent attempts and check the cause before proceeding.
 
 ## Five checks at handoff
 
