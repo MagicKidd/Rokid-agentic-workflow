@@ -36,7 +36,7 @@ function avatarHtml(role, sizeClass) {
   const k = roleKey(role);
   const src = AVATARS[k] || AVATARS.gemini || '';
   const label = { codex: 'Codex', gemini: 'Gemini', opus: 'Claude', deepseek: 'DeepSeek', uxreview: '体验验收' }[k];
-  return `<div class="avatar-circle ${sizeClass}" title="${label}"><img src="${src}" alt="${label}" class="crop-${k}" /></div>`;
+  return `<div class="avatar-circle ${sizeClass}" title="${label}"><img src="${src}" alt="${label}" /></div>`;
 }
 
 function formatClock(iso) {

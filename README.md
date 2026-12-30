@@ -1,77 +1,91 @@
-# 多智能体协作与独立复核
+<p align="center">
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://magickidd.github.io/agentic-coding-workflow/">Live Interactive Page</a> · <a href="projects/multi-agent-handoff/README_en.md">Local Setup</a> · <a href="projects/multi-agent-handoff/rules/team_en.md">Team Rules</a> · <a href="projects/multi-agent-handoff/relay/skill/review_en.md">Review CLI</a>
+</p>
 
-[English](README_en.md) · [本机接入](projects/multi-agent-handoff/README.md) · [团队规则](projects/multi-agent-handoff/rules/team.md) · [复核命令](projects/multi-agent-handoff/relay/skill/review.md)
+# Don't let the AI that wrote the bug grade its own homework.
 
-> “顾客叫到号以后，有十分钟来取餐。”
+**Agentic Coding Workflow** connects Codex, Claude Code, Gemini (Antigravity) and DeepSeek Harness on one Mac. Hand off a fixed version over a local file relay, get two independent code reviews and follow the replies in Pulse.
 
-实现很简单。叫号就设一个十分钟的计时器。有人退出又重新排队，第二次叫号时，第一次的计时器还在走。如果系统只记顾客编号，第二次资格就可能被旧计时器提前取消。
+![Four clients](https://img.shields.io/badge/clients-4-6BFF4F?style=flat-square)
+![Offline demo](https://img.shields.io/badge/offline_demo-no_API_keys-6BFF4F?style=flat-square)
+![Pulse](https://img.shields.io/badge/Pulse-live_monitor-6BFF4F?style=flat-square)
+[![MIT](https://img.shields.io/badge/license-MIT-6BFF4F?style=flat-square)](LICENSE)
 
-这套框架帮团队在交接前发现这样的错误，并让下一轮自动复查已经确认的问题。你说清目标和授权范围，统筹安排分工。实现者交付一个固定版本，两个独立会话从不同方向检查它。最后由统筹说明**哪条证据改变了决定，下一步怎么验证**。
+![A stale timer cuts two minutes off a pickup window. Two fresh sessions trace it to the call ID.](docs/assets/hero-workflow-demo.gif)
 
-## 先看一个会漏掉的两分钟
+[Watch in HD](docs/assets/hero-workflow-demo.mp4) · [Try the interactive story](https://magickidd.github.io/agentic-coding-workflow/) · [Download the offline page](docs/index.html)
 
-| 时刻 | 顾客做了什么 | 用顾客编号计时会怎样 |
-|---|---|---|
-| 12:00 | 第一次叫号，随后退出 | 排定 12:10 到期 |
-| 12:02 | 重新排队后再次叫号 | 新资格应保留到 12:12 |
-| 12:10 | 距第二次叫号只有八分钟 | 如果旧计时器仍生效，新资格提前失效 |
+## Try in 10 Seconds — Zero API Keys, Zero Global Changes
 
-**这次怎么改**　让到期操作核对本次叫号的编号。独立测试要证明旧计时器不会取消新资格，也要证明只叫一次的顾客仍在十分钟后正常到期。这个例子是演示场景，下面的离线命令验证协作消息如何传递。
-
-## 同一个版本，两份独立判断
-
-```mermaid
-flowchart TD
-    A["负责人给出原话、设计意图和授权"] --> B["统筹核对纠偏并锁定版本"]
-    B --> C["黑箱窗 · 全部系统题"]
-    B --> D["反审窗 · 独立找反例"]
-    C -->|有相关旧错| E["同一黑箱窗 · 项目题"]
-    C -->|没有相关旧错| F["统筹核对原答，决定下一步"]
-    E --> F
-    D --> F
-    F --> G["独立测试 · 复现问题并检查正常行为"]
-    G -.->|已核实的新问题留给下一轮| B
-    style C fill:#dff5ed,stroke:#13795b,color:#103b30
-    style D fill:#e2edff,stroke:#3564be,color:#162c55
-```
-
-**黑箱窗负责防止重犯。** 先检查全部 12 道通用题，提交首答后，才会收到与当前项目、任务和阶段匹配的旧题。叫号例子会沉淀为一个具体复测场景。可以复用的经验是，旧操作晚到时，要核对它还能不能作用于当前对象。
-
-**反审窗负责寻找盲点。** 它拿到目标、必要原话、设计思想、边界和候选版本。它看不到题库、主笔自评、统筹猜测或另一份答卷。反例要说明怎样触发、现有保护能否阻止，以及用户会看到什么。证据不足就保留疑问。
-
-**统筹负责把意见变成选择。** 如果旧计时器已经按次隔离，指出证据并保留原实现。若还不能确定，就指定最小复验。涉及真实设备、在线服务或使用体验的判断，仍需独立实测。
-
-## 在临时目录走一遍
-
-需要 Python 3.11 或更新版本。从仓库根目录运行，无需模型账户、客户端或常驻服务。
+<table><tr><th>Run the queue demo · Python 3.11+</th><th>Optional · Add the skill</th></tr>
+<tr><td valign="top">
 
 ```sh
-cd projects/multi-agent-handoff/relay
+git clone --depth 1 https://github.com/MagicKidd/agentic-coding-workflow.git
+cd agentic-coding-workflow/projects/multi-agent-handoff/relay
 python3 -B -m unittest -v test_review
 ```
 
-[演示源码](projects/multi-agent-handoff/relay/test_review.py)使用临时目录和模拟会话，经过真实本地消息队列。第一个用例走完双路派发、按次收件、续发项目题和记录决定。第二个故意漏答一题，即使其他答案提到同一个词，项目卷也要等补齐后再发。
+Look for two tests and <code>OK</code>. Once cloned, the demo runs offline in a temporary directory.
 
-## 从演示到日常工作
+</td><td valign="top">
 
-| 你想做的事 | 从这里开始 |
-|---|---|
-| 只采用协作方法，沿用自己的工具 | [共享规则和各客户端入口](projects/multi-agent-handoff/rules/README.md) |
-| 接入 Codex、Claude Code、Gemini 或 DeepSeek Harness | [macOS 部署说明及配置影响](projects/multi-agent-handoff/README.md) |
-| 让统筹派发、等回执和恢复中断的任务 | [阶段复核操作说明](projects/multi-agent-handoff/relay/skill/review.md) |
-| 看项目进展与未收齐的结果 | [可选的 Pulse 看板](projects/multi-agent-handoff/pulse/README.md) |
-
-### 怎么知道可以离开键盘
-
-统筹先在已授权项目中准备两个独立会话。前台调用 `review launch` 可限时等待回信。系统卷收齐后，管线把相关旧题交给原黑箱窗。超时或中断后，统筹可用 `review collect` 继续，无须重新派发整轮。
-
-```mermaid
-flowchart LR
-    A["已派发"] --> B["收件人已读"]
-    B --> C["有效回件已收齐"]
-    C --> D["统筹记录决定"]
-    D --> E["独立验证实际结果"]
-    style E fill:#dff5ed,stroke:#13795b,color:#103b30
+```sh
+npx skills add MagicKidd/agentic-coding-workflow
 ```
 
-普通讨论不会触发派单。工具不会在后台翻阅聊天。统筹保留用户原话和设计意图，执行指令使用英文。原始纠偏和当时的公开回应留在本机，只给审核者发送获准材料。若收尾时新证据改变了题目，旧答留档，受影响的工作另开一轮。**已读、收到答卷、完成验收是三个不同的事实。**
+Choose where to install the [review guide](skills/multi-agent-handoff/SKILL.md). This separate step uses Node.js and writes skill files. The relay has its own installer.
+
+</td></tr></table>
+
+The [walkthrough](projects/multi-agent-handoff/relay/test_review.py) uses a real local queue and simulated reviewers. One test dispatches both reviews, collects the project answer and records a decision. The other skips an answer. Mentioning its ID elsewhere still leaves the next round of questions on hold.
+
+## The 2-Minute Stale Timer Trap
+
+“Give everyone ten minutes after we call their number.” A timer per customer sounds reasonable. Now let the same person leave and rejoin.
+
+![Self-review misses a stale timer. Separate reviewers challenge what the timer identifies.](docs/assets/yysb-before-after.jpg)
+
+| Time | What happened | What the timer sees |
+|---|---|---|
+| 12:00 | First call, then the customer leaves | An old callback is due at 12:10 |
+| 12:02 | Same customer, new call | Pickup should stay open until 12:12 |
+| 12:10 | The old callback runs | Matching only the customer cancels pickup after eight minutes |
+
+Check the **call ID** before expiring a reservation. An independent tester should try both paths. An old callback must leave the new reservation alone. A single visit must still expire after ten minutes. The story illustrates a review finding. The demo exercises the handoff.
+
+## One Candidate, Two Independent Verdicts
+
+![Freeze one version, separate the reviews and verify the original replies.](docs/assets/yysb-mechanism-flow.jpg)
+
+1. **Black-box reviewer.** Answer all 12 shared checks against observable behavior. Only after a complete first report does the same session receive relevant past failures for this project, task and stage.
+2. **Zero-spoiler challenger.** Start in parallel with the approved goal, rationale, constraints and candidate. Neither question bank, the author's assessment, the coordinator's guesses nor the other report is shared. Show a reachable failure and what a user would see.
+3. **Coordinator.** Read both originals. If the code already checks the call ID, cite that evidence and keep it. Otherwise identify the smallest retest that settles the question. Save verified cases for future reviews.
+
+## Local 4-Agent Bus & Live Pulse Monitor
+
+![Illustrated Pulse handoff with four clients and a separate black-box reviewer role.](docs/assets/multi-agent-pulse-demo.gif)
+
+[Watch the illustrated flow in HD](docs/assets/multi-agent-pulse-demo.mp4) · Pulse reads local state every five seconds. The fifth portrait represents a review role. A progress ring alone cannot prove a fix.
+
+| From the demo to daily work | Start here |
+|---|---|
+| Keep your tools and adopt the method | [Shared rules and four personal working guides](projects/multi-agent-handoff/rules/README_en.md) |
+| Connect the clients | [macOS setup and configuration changes](projects/multi-agent-handoff/README_en.md) |
+| Dispatch, collect and resume | [Review CLI and inputs](projects/multi-agent-handoff/relay/skill/review_en.md) |
+| Track outstanding replies | [Optional Pulse dashboard](projects/multi-agent-handoff/pulse/README_en.md) |
+
+<details>
+<summary>What the demo proves, how to resume and what to back up</summary>
+
+**Sent → read → complete reports → recorded decision → independent verification.** Each step needs its own evidence. Live services, devices and user experience require separate checks.
+
+For an approved job, the coordinator checks corrections and permissions, preserves the original wording and intent, and prepares English instructions for two fresh sessions. Share only approved evidence. Ordinary discussion sends nothing. The relay does not scan chat history.
+
+Use a bounded foreground wait with <code>review launch</code>. After an interruption, use <code>review collect</code> with the original round IDs. Preserve the first reports and reopen affected checks in a fresh round if evidence changes.
+
+Before live setup, use a test account and back up client settings. The installer writes user rules, hooks, a CLI, launchd workers and an Antigravity sidecar. Check a small authorized handoff before relying on delivery.
+
+[MIT license](LICENSE) · [Media rendering](scripts/media/)
+
+</details>

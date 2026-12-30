@@ -502,11 +502,6 @@ html, body {
   display: block;
 }
 
-.crop-gemini { transform: scale(1.72) translateY(15%); }
-.crop-codex { transform: scale(1.88) translateY(17%); }
-.crop-opus { transform: scale(1.78) translateY(14%); }
-.crop-uxreview { transform: scale(1.80) translateY(15%); }
-.crop-deepseek { transform: scale(1.72) translateY(13%); }
 
 @keyframes beam-flow {
   0% { stroke-dashoffset: 160; }

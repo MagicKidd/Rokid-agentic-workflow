@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+node_modules/
+/scripts/media/frames/
+*.tmp
+/projects/multi-agent-handoff/pulse/ui/dist/
