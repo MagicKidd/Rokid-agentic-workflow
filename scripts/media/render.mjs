@@ -171,39 +171,39 @@ function hero(t) {
   const k = Math.min(4, Math.floor(t / 3)), u = t % 3
   hairlineStage(800, 450, 40)
   mark(20, 27, green)
-  label('4-AGENT RULES   ·   ZERO-SPOILER BLIND REVIEW   ·   LOCAL BUS', 48, 32, 12.5, green, 700, true, 730)
-  label('Don’t let the AI that wrote the bug grade its own diff.', 20, 75, 26.5, paper, 700, false, 760)
+  label('ENGINEERING RULES   /   SEPARATE REVIEW SESSIONS   /   MACOS BUS', 48, 32, 12.5, green, 700, true, 730)
+  label('Same-session self-review vs. separate coding & review sessions', 20, 74, 24.5, paper, 700, false, 760)
 
   const rows = [
     [
-      'Generic prompt · No guardrails',
+      'Unconstrained session prompt',
       'Key 10m timer by customer_id',
-      'Self-review in author session',
-      '“Looks clean!” Same blind spot',
-      '12:10 timer kills 12:12 pickup',
+      'Review diff in author context',
+      'Re-entry path left unexamined',
+      '12:10 timer cancels 12:12 call',
     ],
     [
-      '4 tailored agent rule sets',
-      'Mai freezes patch & user intent',
-      '12 checks + Zero-spoiler review',
-      'Opus catches missing call_id',
-      'PASS  2/2 retested & verified',
+      'Load 4 client startup rules',
+      'Freeze candidate & user intent',
+      '12 black-box + blind review',
+      'Flag missing call_id guard',
+      'Retest & record verification',
     ],
   ]
   const notes = [
     [
-      ['Generic prompt', 'No premise or lock check'],
-      ['Author writes patch', '“10m timer on customer_id.”'],
-      ['Same-window review', '“Checked my diff — solid.”'],
-      ['Re-queue untested', '12:00 leave + 12:02 rejoin'],
-      ['12:10   PROD BUG', 'Canceled after 8 minutes!'],
+      ['session: author', 'prompt: 10m pickup timer'],
+      ['timer_key: customer_id', 'expiry scheduled -> 12:10'],
+      ['review: same context', 'assumes 1 call / customer'],
+      ['untested re-entry', '12:00 leave -> 12:02 call'],
+      ['12:10  regression', '12:12 call canceled at 8m'],
     ],
     [
-      ['Tailored AGENTS/CLAUDE', '2 cybernetics self-checks'],
-      ['Mai · Freeze version', 'Verbatim intent locked'],
-      ['2 isolated sessions', '12 checks + zero spoilers'],
-      ['Opus · Challenger', 'Expiry lacks call_id!'],
-      ['PASS   test_review', '2 passed, 0 failed   OK'],
+      ['rules: AGENTS / CLAUDE', '2 pre-delivery checks on'],
+      ['handoff: frozen version', 'verbatim intent preserved'],
+      ['review launch: 2 rooms', '12 checks + zero-rubric'],
+      ['finding: reverse room', 'callback lacks call_id'],
+      ['unittest: test_review', 'Ran 2 tests in 0.08s  OK'],
     ],
   ]
 
@@ -215,8 +215,8 @@ function hero(t) {
     const col = i ? green : coral
     box(x, 100, w, 320, i ? bgPanelGreen : bgPanelWarm, 14, i ? borderGreen : borderWarm, 1.2)
     label(
-      i ? '4-Agent Rules + Blind Review' : 'Same-Session Self-Review',
-      x + 16, 132, 18.5, col, 700, false, w - 30
+      i ? 'Client Rules + Isolated Review' : 'Same-Session Self-Review',
+      x + 16, 132, 18, col, 700, false, w - 30
     )
     box(x + 16, 149, w - 32, 1, i ? 'rgba(107,255,79,0.22)' : 'rgba(242,139,130,0.20)')
 
@@ -249,22 +249,22 @@ function hero(t) {
   dot(730, 265, 92, maiGlow)
 
   // Subtle status badge above 3D Mai
-  const maiTags = ['01 RULES', '02 FROZEN', '03 BLIND', '04 CALL_ID', '05 2/2 OK']
+  const maiTags = ['01 RULES', '02 FROZEN', '03 REVIEW', '04 CALL_ID', '05 2/2 OK']
   box(669, 118, 120, 28, 'rgba(15,20,34,0.88)', 14, borderGreen, 1.2)
   dot(683, 132, 3.5, green)
   label(maiTags[k], 693, 136.5, 11.5, greenSoft, 700, true, 92)
 
-  // Full 3D Mai figure (142x142 logical = 284x284 Retina pixels!) + secondary small 3D Dabai avatar badge at bottom
+  // Full 3D Mai figure (144x144 logical = 288x288 Retina pixels) + clean client labels
   draw3DCharacter('codex', 657, 162 + bob, 144)
 
-  box(670, 326, 118, 48, bgPanel, 12, borderLine, 1)
-  label('Mai · Codex', 729, 346, 13.5, paper, 700, false, 108, 'center')
-  label('3D Guide', 729, 364, 11.5, greenSoft, 600, false, 108, 'center')
+  box(668, 326, 122, 48, bgPanel, 12, borderLine, 1)
+  label('Codex · Builder', 729, 346, 13, paper, 700, false, 112, 'center')
+  label('AGENTS.md', 729, 364, 11.5, greenSoft, 600, true, 112, 'center')
 
-  // Dabai coordinator mini pill below
-  box(670, 382, 118, 36, 'rgba(21,28,46,0.85)', 18, 'rgba(200,215,235,0.16)', 1)
-  avatarCircle('gemini', 688, 400, 12, paper, 1.2)
-  label('Dabai · Coord', 706, 404.5, 11.5, sub, 600, false, 76)
+  // Gemini coordinator mini pill below
+  box(668, 382, 122, 36, 'rgba(21,28,46,0.85)', 18, 'rgba(200,215,235,0.16)', 1)
+  avatarCircle('gemini', 686, 400, 12, paper, 1.2)
+  label('Gemini · Coord', 704, 404.5, 11, sub, 600, false, 80)
 
   // Bottom 5-segment progress bar (exact Version 1)
   for (let j = 0; j < 5; j++) {
@@ -302,12 +302,12 @@ function pulse(t) {
   dot(696, 126, 78, mg)
   draw3DCharacter('codex', 626, 46 + bob, 148)
 
-  // Zone 2: 4 Horizontal Agent Cards (Mai first!) + Glowing Horizontal Beam
+  // Zone 2: 4 Horizontal Client Cards + Glowing Horizontal Beam
   const cards = [
-    ['codex', 'Mai', 'Codex · Author'],
-    ['gemini', 'Dabai', 'Gemini · Coord'],
-    ['opus', 'Opus', 'Claude · Blind'],
-    ['deepseek', 'hope', 'DeepSeek · CLI'],
+    ['codex', 'Codex', 'Author · Desktop'],
+    ['gemini', 'Gemini', 'Coord · IDE'],
+    ['opus', 'Claude', 'Review · CLI'],
+    ['deepseek', 'DeepSeek', 'Audit · CLI'],
   ]
   const route = [[0, 1], [1, 2], [1, 3], [2, 1]][k]
   for (let i = 0; i < 4; i++) {
@@ -352,10 +352,10 @@ function pulse(t) {
   )
   label(
     [
-      'Mai (Codex) → Dabai (Gemini)   /   Local files',
-      'Opus (Claude Code)   /   sha256 receipt verified',
-      'Xiaobai + Opus   /   Zero shared spoilers',
-      'Opus → Dabai   /   call_id check verified',
+      'Codex → Gemini   /   candidate snapshot recorded',
+      'Claude Code   /   sha256 read receipt written',
+      'Black-box + Adversarial   /   isolated contexts',
+      'Claude → Gemini   /   call_id guard verified',
     ][k],
     40, 407, 15.5, sub, 500, true, 660
   )
@@ -372,12 +372,12 @@ function renderSocial() {
   c.scale(1.6, 1.6)
   hairlineStage(800, 400, 36)
   mark(42, 50, green)
-  label('4-AGENT RULES   ·   DUAL BLIND REVIEW   ·   MIT', 74, 55, 13.5, green, 700, true)
+  label('ENGINEERING RULES   ·   SPLIT-SESSION REVIEW   ·   MIT', 74, 55, 13, green, 700, true, 445)
   label('Agentic Coding', 40, 145, 53, paper, 700)
   label('Workflow', 40, 206, 53, green, 700)
-  label('Tame each agent’s habits. Separate the reviews.', 42, 264, 21, paper, 600)
-  label('4 tailored rule sets + zero-clipboard local Mac bus.', 42, 296, 19, sub, 500)
-  label('CODEX   /   CLAUDE CODE   /   GEMINI   /   DEEPSEEK', 42, 358, 13, sub, 700, true)
+  label('Rules for Codex, Claude, Gemini & DeepSeek.', 42, 264, 20, paper, 600, false, 448)
+  label('Separate coding & review sessions on macOS.', 42, 296, 18.5, sub, 500, false, 448)
+  label('CODEX   /   CLAUDE CODE   /   GEMINI   /   DEEPSEEK', 42, 358, 13, sub, 700, true, 450)
 
   // Concentric rings haloing large 3D Mai figure
   rings(620, 194, 118, 0.86, 0.68)
@@ -419,37 +419,37 @@ function writeArchitectureSvg() {
   <rect x="0.75" y="0.75" width="898.5" height="538.5" rx="17.25" fill="none" stroke="rgba(200,215,235,0.16)" stroke-width="1.5"/>
 
   <g font-family="-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" fill="#F4F7F2">
-    <!-- Layer 01: 4 Tailored Agent Rule Sets + prominent full-body 3D Mai -->
+    <!-- Layer 01: 4 Client-Specific Startup Rule Sets + prominent full-body 3D Mai -->
     <rect x="22" y="20" width="856" height="156" rx="14" fill="#171C2E" stroke="rgba(107,255,79,0.42)" stroke-width="1.5"/>
-    <text x="42" y="55" font-size="21.5" font-weight="700"><tspan fill="#6BFF4F" font-family="Menlo,Consolas,monospace">01</tspan>  /  Four tailored agent rule sets — tame each model before handoff</text>
+    <text x="42" y="55" font-size="21" font-weight="700"><tspan fill="#6BFF4F" font-family="Menlo,Consolas,monospace">01</tspan>  /  Client-specific startup rules — loaded per native session</text>
 
-    <!-- 4 distinct per-agent rule cards -->
+    <!-- 4 distinct per-client rule cards -->
     <rect x="34" y="76" width="174" height="80" rx="10" fill="#142329" stroke="rgba(107,255,79,0.38)" stroke-width="1.2"/>
     <circle cx="56" cy="116" r="17" fill="#1D2338" stroke="#6BFF4F" stroke-width="1.3"/>
     <image href="${avatars.codex}" x="40" y="100" width="32" height="32" clip-path="url(#clip-r-mai)"/>
-    <text x="80" y="105" font-size="14" font-weight="700" fill="#6BFF4F">Mai · Codex</text>
+    <text x="80" y="105" font-size="14" font-weight="700" fill="#6BFF4F">Codex</text>
     <text x="80" y="124" font-size="12" fill="#F4F7F2">AGENTS.md · Builder</text>
-    <text x="80" y="142" font-size="11.5" fill="#BAC6D8">2 cybernetics checks</text>
+    <text x="80" y="142" font-size="11.5" fill="#BAC6D8">2 pre-delivery checks</text>
 
     <rect x="218" y="76" width="174" height="80" rx="10" fill="#1D2134" stroke="rgba(255,230,0,0.34)" stroke-width="1.2"/>
     <circle cx="240" cy="116" r="17" fill="#1D2338" stroke="#FFE600" stroke-width="1.3"/>
     <image href="${avatars.opus}" x="224" y="100" width="32" height="32" clip-path="url(#clip-r-opus)"/>
-    <text x="264" y="105" font-size="14" font-weight="700" fill="#FFE600">Opus · Claude</text>
+    <text x="264" y="105" font-size="14" font-weight="700" fill="#FFE600">Claude Code</text>
     <text x="264" y="124" font-size="12" fill="#F4F7F2">CLAUDE.md · Gate</text>
-    <text x="264" y="142" font-size="11.5" fill="#BAC6D8">Premise pushback</text>
+    <text x="264" y="142" font-size="11.5" fill="#BAC6D8">Premise &amp; caller check</text>
 
     <rect x="402" y="76" width="174" height="80" rx="10" fill="#1D2236" stroke="rgba(244,247,242,0.30)" stroke-width="1.2"/>
     <circle cx="424" cy="116" r="17" fill="#1D2338" stroke="#F4F7F2" stroke-width="1.3"/>
     <image href="${avatars.gemini}" x="408" y="100" width="32" height="32" clip-path="url(#clip-r-dabai)"/>
-    <text x="448" y="105" font-size="14" font-weight="700" fill="#F4F7F2">Dabai · Gemini</text>
+    <text x="448" y="105" font-size="14" font-weight="700" fill="#F4F7F2">Gemini</text>
     <text x="448" y="124" font-size="12" fill="#F4F7F2">Always-on · Coord</text>
     <text x="448" y="142" font-size="11.5" fill="#BAC6D8">Cross-layer verify</text>
 
     <rect x="586" y="76" width="170" height="80" rx="10" fill="#182236" stroke="rgba(0,212,255,0.34)" stroke-width="1.2"/>
     <circle cx="608" cy="116" r="17" fill="#1D2338" stroke="#00D4FF" stroke-width="1.3"/>
     <image href="${avatars.deepseek}" x="592" y="100" width="32" height="32" clip-path="url(#clip-r-hope)"/>
-    <text x="632" y="105" font-size="14" font-weight="700" fill="#33DCFF">hope · DeepSeek</text>
-    <text x="632" y="124" font-size="12" fill="#F4F7F2">AGENTS.md · Auditor</text>
+    <text x="632" y="105" font-size="14" font-weight="700" fill="#33DCFF">DeepSeek</text>
+    <text x="632" y="124" font-size="12" fill="#F4F7F2">AGENTS.md · Audit</text>
     <text x="632" y="142" font-size="11.5" fill="#BAC6D8">4 evidence tiers</text>
 
     <!-- Prominent 3D Mai standing spotlight on Layer 01 right -->
@@ -458,29 +458,29 @@ function writeArchitectureSvg() {
 
     <!-- Layer 02: Two isolated review booths -->
     <rect x="22" y="214" width="415" height="128" rx="14" fill="#142329" stroke="rgba(107,255,79,0.38)" stroke-width="1.5"/>
-    <text x="46" y="252" font-size="20.5" font-weight="700"><tspan fill="#6BFF4F" font-family="Menlo,Consolas,monospace">02A</tspan>  /  Black-box reviewer</text>
-    <text x="46" y="285" font-size="16" fill="#F4F7F2">Answer 12 shared observable checks first</text>
-    <text x="46" y="314" font-size="15" fill="#86FF66">Then unlocks matching project bug traps</text>
+    <text x="46" y="252" font-size="20.5" font-weight="700"><tspan fill="#6BFF4F" font-family="Menlo,Consolas,monospace">02A</tspan>  /  Two-stage black-box check</text>
+    <text x="46" y="285" font-size="16" fill="#F4F7F2">12 shared observable criteria first</text>
+    <text x="46" y="314" font-size="15" fill="#86FF66">Unlocks matching project regressions</text>
     <circle cx="392" cy="277" r="23.5" fill="#1D2338" stroke="#6BFF4F" stroke-width="1.5"/>
     <image href="${avatars.uxreview}" x="370" y="255" width="44" height="44" clip-path="url(#clip-xiaobai)"/>
 
     <rect x="463" y="214" width="415" height="128" rx="14" fill="#142329" stroke="rgba(107,255,79,0.38)" stroke-width="1.5"/>
-    <text x="486" y="252" font-size="20.5" font-weight="700"><tspan fill="#6BFF4F" font-family="Menlo,Consolas,monospace">02B</tspan>  /  Zero-spoiler challenger</text>
-    <text x="486" y="285" font-size="16" fill="#F4F7F2">Frozen patch + verbatim intent only</text>
-    <text x="486" y="314" font-size="15" fill="#86FF66">No rubric · Hunts reachable counterexamples</text>
+    <text x="486" y="252" font-size="20.5" font-weight="700"><tspan fill="#6BFF4F" font-family="Menlo,Consolas,monospace">02B</tspan>  /  Zero-rubric adversarial review</text>
+    <text x="486" y="285" font-size="16" fill="#F4F7F2">Frozen candidate + verbatim intent only</text>
+    <text x="486" y="314" font-size="15" fill="#86FF66">Traces reachable failure paths</text>
     <circle cx="826" cy="277" r="23.5" fill="#1D2338" stroke="#FFE600" stroke-width="1.5"/>
     <image href="${avatars.opus}" x="804" y="255" width="44" height="44" clip-path="url(#clip-opus)"/>
 
     <!-- Layer 03: Native sessions + Local bus & Pulse -->
     <rect x="22" y="380" width="493" height="136" rx="14" fill="#171C2E" stroke="rgba(200,215,235,0.18)" stroke-width="1.5"/>
-    <text x="46" y="420" font-size="21" font-weight="700"><tspan fill="#6BFF4F" font-family="Menlo,Consolas,monospace">03</tspan>  /  Zero-clipboard native sessions</text>
+    <text x="46" y="420" font-size="21" font-weight="700"><tspan fill="#6BFF4F" font-family="Menlo,Consolas,monospace">03</tspan>  /  Native macOS client sessions</text>
     <text x="46" y="456" font-size="16.5" fill="#F4F7F2">Codex Desktop · Claude CLI · Antigravity · DeepSeek</text>
-    <text x="46" y="486" font-size="15" fill="#BAC6D8">Each model stays in its native client on one Mac</text>
+    <text x="46" y="486" font-size="15" fill="#BAC6D8">Each client operates in its own local context</text>
 
     <rect x="548" y="380" width="330" height="136" rx="14" fill="#171C2E" stroke="rgba(107,255,79,0.34)" stroke-width="1.5"/>
-    <text x="570" y="420" font-size="21" font-weight="700" fill="#6BFF4F">Local bus + Pulse</text>
+    <text x="570" y="420" font-size="21" font-weight="700" fill="#6BFF4F">Local file bus + Pulse</text>
     <text x="570" y="456" font-size="16" fill="#F4F7F2">Send · Read · Reply · Retest</text>
-    <text x="570" y="486" font-size="15" fill="#BAC6D8">Read ≠ Done · 5 s live status poll</text>
+    <text x="570" y="486" font-size="15" fill="#BAC6D8">Read ≠ Verified · 5 s status poll</text>
     <circle cx="826" cy="448" r="23.5" fill="#1D2338" stroke="rgba(244,247,242,0.4)" stroke-width="1.5"/>
     <image href="${avatars.gemini}" x="804" y="426" width="44" height="44" clip-path="url(#clip-dabai-bus)"/>
   </g>
@@ -535,8 +535,8 @@ async function renderClip(name, sceneFn, seconds) {
 
 function writeFourAgentRulesSvg() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 456" width="900" height="456" role="img" aria-labelledby="rules-title rules-desc">
-  <title id="rules-title">Four Frontier Models, Four Tailored Startup Rule Sets</title>
-  <desc id="rules-desc">Battle-tested AGENTS.md, CLAUDE.md, and Gemini always-on engineering habits tailored to Codex, Claude Opus, Gemini, and DeepSeek.</desc>
+  <title id="rules-title">Four Client-Specific Engineering Rule Configurations</title>
+  <desc id="rules-desc">Anonymized AGENTS.md, CLAUDE.md, and Gemini always-on engineering rules for Codex, Claude Code, Gemini, and DeepSeek Harness.</desc>
   <defs>
     <linearGradient id="rbg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#1B1E31"/>
@@ -568,47 +568,47 @@ function writeFourAgentRulesSvg() {
   <rect x="0.75" y="0.75" width="898.5" height="454.5" rx="17.25" fill="none" stroke="rgba(200,215,235,0.16)" stroke-width="1.5"/>
 
   <g font-family="-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" fill="#F4F7F2">
-    <!-- Card 1: Mai · Codex (Primary spotlight) -->
+    <!-- Card 1: Codex (Primary 3D Mai visual) -->
     <rect x="20" y="20" width="422" height="198" rx="15" fill="#142329" stroke="rgba(107,255,79,0.52)" stroke-width="1.6"/>
-    <text x="40" y="52" font-size="12" font-weight="700" fill="#6BFF4F" font-family="Menlo,Consolas,monospace">CODEX   ·   AGENTS.md</text>
-    <text x="40" y="80" font-size="21" font-weight="700">Mai · Lead Builder</text>
-    <text x="40" y="104" font-size="13.5" fill="#86FF66">Complex architecture &amp; mainline code</text>
-    <text x="40" y="135" font-size="13.5" fill="#F4F7F2">• Trade 1–2% edge for simpler code</text>
-    <text x="40" y="159" font-size="13.5" fill="#F4F7F2">• Trace existing locks before editing</text>
-    <text x="40" y="183" font-size="13.5" fill="#BAC6D8">• 2 self-checks: Cybernetics + 1st-Prin.</text>
+    <text x="40" y="52" font-size="12" font-weight="700" fill="#6BFF4F" font-family="Menlo,Consolas,monospace">OPENAI   ·   AGENTS.md</text>
+    <text x="40" y="80" font-size="20.5" font-weight="700">Codex · Implementation</text>
+    <text x="40" y="104" font-size="13.5" fill="#86FF66">Complex design &amp; mainline code</text>
+    <text x="40" y="135" font-size="13" fill="#F4F7F2">• Validate at trust boundaries only</text>
+    <text x="40" y="159" font-size="13" fill="#F4F7F2">• Audit weakened test assertions</text>
+    <text x="40" y="183" font-size="13" fill="#BAC6D8">• Pre-delivery cybernetics &amp; 1st-prin.</text>
     <circle cx="372" cy="122" r="64" fill="url(#glow-mai)"/>
     <image href="${full3dData.codex}" x="304" y="46" width="136" height="136"/>
 
-    <!-- Card 2: Opus · Claude Code -->
+    <!-- Card 2: Claude Code -->
     <rect x="458" y="20" width="422" height="198" rx="15" fill="#1A1E32" stroke="rgba(255,230,0,0.38)" stroke-width="1.4"/>
-    <text x="478" y="52" font-size="12" font-weight="700" fill="#FFE600" font-family="Menlo,Consolas,monospace">CLAUDE CODE   ·   CLAUDE.md</text>
-    <text x="478" y="80" font-size="21" font-weight="700">Opus · Blind Architect</text>
-    <text x="478" y="104" font-size="13.5" fill="#FFE600">Design inflection gates &amp; challenger</text>
-    <text x="478" y="135" font-size="13.5" fill="#F4F7F2">• Save quota: zero unrelated refactors</text>
-    <text x="478" y="159" font-size="13.5" fill="#F4F7F2">• Challenge broken premises upfront</text>
-    <text x="478" y="183" font-size="13.5" fill="#BAC6D8">• Reachable bugs only, zero style nits</text>
+    <text x="478" y="52" font-size="12" font-weight="700" fill="#FFE600" font-family="Menlo,Consolas,monospace">CLAUDE OPUS   ·   CLAUDE.md</text>
+    <text x="478" y="80" font-size="20.5" font-weight="700">Claude Code · Architecture</text>
+    <text x="478" y="104" font-size="13.5" fill="#FFE600">Design gates &amp; adversarial review</text>
+    <text x="478" y="135" font-size="13" fill="#F4F7F2">• Main-session focus; zero stray refactors</text>
+    <text x="478" y="159" font-size="13" fill="#F4F7F2">• Read callers &amp; challenge bad premises</text>
+    <text x="478" y="183" font-size="13" fill="#BAC6D8">• Strict secret &amp; raw-output verification</text>
     <circle cx="812" cy="124" r="58" fill="url(#glow-opus)"/>
     <image href="${full3dData.opus}" x="748" y="56" width="124" height="124"/>
 
-    <!-- Card 3: Dabai + Xiaobai · Gemini -->
+    <!-- Card 3: Gemini -->
     <rect x="20" y="236" width="422" height="198" rx="15" fill="#181D31" stroke="rgba(244,247,242,0.28)" stroke-width="1.4"/>
-    <text x="40" y="268" font-size="12" font-weight="700" fill="#F4F7F2" font-family="Menlo,Consolas,monospace">GEMINI   ·   ALWAYS-ON HABITS</text>
-    <text x="40" y="296" font-size="21" font-weight="700">Dabai · Coord &amp; UX Sim</text>
-    <text x="40" y="320" font-size="13.5" fill="#BAC6D8">Cross-layer debug + isolated Xiaobai UX</text>
-    <text x="40" y="351" font-size="13.5" fill="#F4F7F2">• Hunt silent middleware &amp; defaults</text>
-    <text x="40" y="375" font-size="13.5" fill="#F4F7F2">• Self-check locally before asking user</text>
-    <text x="40" y="399" font-size="13.5" fill="#BAC6D8">• Verbatim intent + verified provenance</text>
+    <text x="40" y="268" font-size="12" font-weight="700" fill="#F4F7F2" font-family="Menlo,Consolas,monospace">ANTIGRAVITY   ·   ENGINEERING-HABITS.md</text>
+    <text x="40" y="296" font-size="20.5" font-weight="700">Gemini · Coordination</text>
+    <text x="40" y="320" font-size="13.5" fill="#BAC6D8">Cross-layer diagnosis &amp; task routing</text>
+    <text x="40" y="351" font-size="13" fill="#F4F7F2">• Verify hidden defaults on active path</text>
+    <text x="40" y="375" font-size="13" fill="#F4F7F2">• Check local facts before asking user</text>
+    <text x="40" y="399" font-size="13" fill="#BAC6D8">• Log-verified model &amp; effort provenance</text>
     <circle cx="374" cy="340" r="58" fill="url(#glow-dabai)"/>
     <image href="${full3dData.gemini}" x="310" y="272" width="124" height="124"/>
 
-    <!-- Card 4: hope · DeepSeek -->
+    <!-- Card 4: DeepSeek Harness -->
     <rect x="458" y="236" width="422" height="198" rx="15" fill="#162135" stroke="rgba(0,212,255,0.38)" stroke-width="1.4"/>
     <text x="478" y="268" font-size="12" font-weight="700" fill="#33DCFF" font-family="Menlo,Consolas,monospace">DEEPSEEK HARNESS   ·   AGENTS.md</text>
-    <text x="478" y="296" font-size="21" font-weight="700">hope · Honest Auditor</text>
-    <text x="478" y="320" font-size="13.5" fill="#33DCFF">Scoped verification &amp; handoff checks</text>
-    <text x="478" y="351" font-size="13.5" fill="#F4F7F2">• Tag proof: measured / receipt / infer</text>
-    <text x="478" y="375" font-size="13.5" fill="#F4F7F2">• Dare to leave blanks — zero guessing</text>
-    <text x="478" y="399" font-size="13.5" fill="#BAC6D8">• Zero fake nits · Strict folder fence</text>
+    <text x="478" y="296" font-size="20.5" font-weight="700">DeepSeek · Verification</text>
+    <text x="478" y="320" font-size="13.5" fill="#33DCFF">Scoped checks &amp; evidence auditing</text>
+    <text x="478" y="351" font-size="13" fill="#F4F7F2">• Tag claims: measured / receipt / infer</text>
+    <text x="478" y="375" font-size="13" fill="#F4F7F2">• Mark unverified gaps explicitly</text>
+    <text x="478" y="399" font-size="13" fill="#BAC6D8">• Stay within assigned directory scope</text>
     <circle cx="812" cy="340" r="58" fill="url(#glow-hope)"/>
     <image href="${full3dData.deepseek}" x="748" y="272" width="124" height="124"/>
   </g>
