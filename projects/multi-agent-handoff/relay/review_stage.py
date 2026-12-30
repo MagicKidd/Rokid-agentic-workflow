@@ -138,6 +138,8 @@ def handle(state, owner, action, data):
         jobs["reverse"]["brief"] = (
             "Independently challenge a design assumption against the user's goal. Trace a reachable "
             "counterexample through existing protections to the actual consequence. Check a normal control. "
+            "Distinguish the observed problem from its proposed cause. Could existing capabilities "
+            "fulfill the original design more simply without shifting the cost elsewhere? "
             "Give evidence or label the hypothesis and say what would disprove it. Weigh harm with and "
             "without a change. If the plan holds, say why. Otherwise offer an alternative as a proposal.")
         jobs["blackbox"].update(layer="system", questions=system, brief=(
@@ -168,6 +170,7 @@ def handle(state, owner, action, data):
                 "Separate predictions from observations and flag gaps. For a design, check the author's chosen "
                 "path from input to outcome in concrete steps, code or pseudocode. Flag a missing step instead "
                 "of assuming it works. Distinguish required constraints from optional methods. "
+                "For each confirmed issue, inspect the actual implementation or proposed design path. Recommend a feasible change at a specific point, explain its tradeoff and how to verify the user outcome. If evidence is missing, name the next concrete check. Leave room for better solutions. "
                 "Cite the request ID and version. Use the exact version as the reply summary "
                 "and put the report in the reply body.")
         if data.get("share_intent") is True:
@@ -231,9 +234,13 @@ def handle(state, owner, action, data):
             "Keep approved project checks in scope even when you stage the retest. "
             "This is a proposal. Claim a recorded decision only after a successful finish receipt. "
             "If evidence changes, save it and reopen review before deciding. "
+            "Before reporting success, match each claim to the latest complete evidence for the requested version and conditions. Keep gaps open and check the next action after a correction. "
             "State which review finding changed your next action, or why the evidence supports keeping it. "
             "Check the actual roles and proposals against current instructions and corrections. Preserve "
             "the user outcome and required constraints. Accept sound alternatives to suggestions. "
+            "When diagnosing a problem, separate observations from explanations. What evidence would "
+            "overturn the diagnosis? Check whether existing capabilities can meet the design intent "
+            "more simply. Trace how feedback corrects the deviation and verify the end-to-end effect. "
             "For a design, verify the chosen implementation against the intended architecture or user "
             "experience. If only the concept is clear, request the missing steps, code or pseudocode "
             "from the designer and leave approval pending. Compare keeping the plan, a local alternative "

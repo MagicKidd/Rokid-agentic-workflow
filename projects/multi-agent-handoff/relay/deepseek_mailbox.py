@@ -36,7 +36,7 @@ FIELDS = {
         },
         ["to"],
     ),
-    "inbox": ({"project": S}, []),
+    "inbox": ({"project": S, "unread_topic": S}, []),
     "read": ({"id": S, "raw": B, "offset": I, "limit": I}, ["id"]),
     "reply": (
         {"id": S, "summary": S, "artifact": S, "body": S, "file": S, "decline": B},
@@ -61,6 +61,7 @@ def tools_for(scope=None, *, coordinator=False):
         {
             "name": name,
             "description": {
+                "inbox": "List pending mail. Set unread_topic to list only unread messages for this session and exact topic, without marking them read.",
                 "source": "Read a page of an authorized UTF-8 source file. Offset counts lines starting at zero.",
                 "read": "Read the addressed original message and record its receipt. Page raw text with offset (zero-based characters) and limit.",
                 "reply": "Submit one business reply to the message after read. Optional artifact is archived as Markdown.",
@@ -107,22 +108,22 @@ def call(bus, name, args, role, session, cwd, scope=None):
                 effort=args.get("effort"),
             )
         if name == "inbox":
-            return [
-                dict(
-                    id=s["id"],
-                    topic=s["topic"],
-                    path=s["path"],
-                    sender=s["from"],
-                    wake=bus.status(s)["wake"],
-                )
-                for s in bus.snapshot(base)
-                if s["to"] == role
-                and not (
-                    bus.status(s)["reply_id"]
-                    if s["kind"] == "request"
-                    else bus.status(s)["read"]
-                )
-            ]
+            topic = args.get("unread_topic")
+            items = []
+            for s in bus.snapshot(base):
+                if s["to"] != role:
+                    continue
+                if topic is not None and (
+                    s["topic"] != topic or s["target"]["session_id"] != session
+                ):
+                    continue
+                status = bus.status(s)
+                pending_reply = topic is None and s["kind"] == "request"
+                if status["reply_id" if pending_reply else "read"]:
+                    continue
+                items.append(dict(id=s["id"], topic=s["topic"], path=s["path"],
+                                  sender=s["from"], wake=status["wake"]))
+            return items
         turn = bus.active(role, session)
         managed = os.environ.get("RELAY_MANAGED_TURN")
         reply = None

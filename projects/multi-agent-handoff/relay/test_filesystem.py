@@ -419,6 +419,31 @@ class CollaborationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "message digest mismatch"):
             self.bus.read(altered["id"], "gemini", self.ids["gemini"], self.project)
 
+    def test_unread_topic_is_local_and_non_consuming(self):
+        sid = self.ids["gemini"]
+        other = str(uuid.uuid4())
+        self.bus.bind(self.base.name, "gemini", other, self.project, "other")
+        first = self.send(to_session=sid)
+        self.bus.read(first["id"], "gemini", sid, self.project)
+        self.send(to_session=other)
+        self.bus.send("opus", self.ids["opus"], self.work, "gemini",
+                      "separate", topic="elsewhere", to_session=sid)
+        update = self.send(to_session=sid)
+
+        def pending(**args):
+            return [x["id"] for x in call(self.bus, "inbox", args, "gemini", sid, self.project)]
+
+        self.assertIn(first["id"], pending())
+        self.assertEqual([update["id"]], pending(unread_topic="audit"))
+        self.assertFalse(self.bus.status(update)["read"])
+        self.assertEqual([], pending(unread_topic=""))
+        with self.assertRaises(ValueError):
+            call(self.bus, "inbox", {"unread_topic": "audit"}, "gemini", sid,
+                 self.project, scope=first["id"])
+        self.bus.read(update["id"], "gemini", sid, self.project)
+        self.assertEqual([], pending(unread_topic="audit"))
+        self.assertIn(update["id"], pending())
+
     def test_long_reply_survives_delivery_and_retry(self):
         for size in (500, 501, 18437):
             with self.subTest(size=size):
