@@ -857,6 +857,94 @@ class CollaborationTest(unittest.TestCase):
         self.assertEqual(1, report.call_count)
         self.assertIn("cycle detected", report.call_args.args[0])
 
+    def test_window_unread_work_across_topics(self):
+        sid = self.ids["codex"]
+        other = str(uuid.uuid4())
+        self.bus.bind(self.base.name, "codex", other, self.project, "other")
+        self.send("codex", to_session=other, mode="work")
+        self.send("codex", to_session=sid, mode="discuss")
+        first = self.send("codex", to_session=sid, mode="work")
+        second = self.bus.send("opus", self.ids["opus"], self.work, "codex",
+                               "update", topic="revision", to_session=sid, mode="work")
+        def unread():
+            result = self.command("inbox", "--unread", role="codex", sid=sid, cwd=self.project)
+            self.assertEqual(0, result.returncode, result.stderr)
+            return {s["id"] for s in json.loads(result.stdout)}
+        self.assertEqual({first["id"], second["id"]}, unread())
+        self.assertFalse(self.bus.status(second)["read"])
+        self.bus.read(second["id"], "codex", sid, self.project)
+        self.assertEqual({first["id"]}, unread())
+
+    def test_busy_reply_is_pulled_or_wakes_on_idle_once(self):
+        sid = self.ids["codex"]
+        for when in ("during", "after", "idle"):
+            with self.subTest(when=when):
+                req = self.bus.send("codex", sid, self.project, "gemini",
+                                    "check", topic=when, mode="work")
+                self.bus.read(req["id"], "gemini", self.ids["gemini"], self.project)
+                item = self.bus.reply(req["id"], "gemini", self.ids["gemini"], self.project, "result")
+                self.assertFalse(room_clients.codex_queue_eligible(item))
+                def read():
+                    self.bus.read(item["id"], "codex", sid, self.project)
+                def busy(*args, **kwargs):
+                    if when == "during":
+                        read()
+                    return subprocess.CompletedProcess([], 1, "", "already has an active writer")
+                with patch.object(relay, "command", return_value=(["resume"], "")), \
+                        patch.object(relay.subprocess, "check_output", return_value=""), \
+                        patch.object(room_clients, "codex_rpc", return_value={"data": []}), \
+                        patch.object(relay.subprocess, "run", side_effect=busy) as native:
+                    relay.dispatch(self.bus, item)
+                    if when != "during":
+                        self.assertEqual("queued", self.bus.status(item)["wake"])
+                        self.assertTrue(self.bus.status(item)["retry"])
+                    if when == "after":
+                        read()
+                    if when == "idle":
+                        self.bus.set_retry(item, **{**self.bus.retry(item), "retry_after": 0})
+                        native.side_effect = None
+                        native.return_value = subprocess.CompletedProcess([], 0, "\n".join([
+                            json.dumps(dict(type="thread.started", thread_id=sid)),
+                            json.dumps(dict(type="turn.completed"))]), "")
+                        relay.dispatch(self.bus, item)
+                        self.assertEqual("sent", self.bus.status(item)["wake"])
+                        read()
+                    relay.dispatch(self.bus, item)
+                    self.assertEqual(2 if when == "idle" else 1, native.call_count)
+                    self.assertIsNone(self.bus.retry(item))
+                    kinds = [e["kind"] for e in self.bus.events(item)]
+                    self.assertEqual(1, kinds.count("read"))
+                    self.assertNotIn("desktop_queued", kinds)
+
+    def test_connected_idle_window_accepts_only_confirmed_wakes(self):
+        item = self.send("codex", mode="work")
+        desktop = self.root / "desktop"
+        desktop.touch()
+        desktop.chmod(0o700)
+        with patch.object(room_clients, "CODEX_DESKTOP", desktop), \
+                patch.object(room_clients, "codex_rpc") as probe:
+            for msg in ({**item, "kind": "reply"}, {**item, "remind": True}):
+                for status in ("inProgress", "interrupted", "failed", "completed"):
+                    probe.return_value = {"data": [{"status": status, "completedAt": None}]}
+                    self.assertIsNone(room_clients.codex_queue_command(msg))
+                probe.return_value = {"data": [{"status": "completed", "completedAt": 123}]}
+                self.assertIsNotNone(room_clients.codex_queue_command(msg))
+                self.assertIsNone(room_clients.codex_queue_command({**msg, "mode": "discuss"}))
+            probe.side_effect = ValueError("unavailable")
+            self.assertIsNone(room_clients.codex_queue_command(msg))
+
+    def test_work_pulled_during_busy_probe_skips_desktop(self):
+        item = self.send("codex", mode="work", decision=True)
+        def busy(*args, **kwargs):
+            self.bus.read(item["id"], "codex", self.ids["codex"], self.project)
+            return subprocess.CompletedProcess([], 1, "", "already has an active writer")
+        with patch.object(relay, "command", return_value=(["resume"], "")), \
+                patch.object(relay.subprocess, "check_output", return_value=""), \
+                patch.object(relay.subprocess, "run", side_effect=busy) as native:
+            relay.dispatch(self.bus, item)
+            self.assertEqual(1, native.call_count)
+            self.assertEqual("fetched", self.bus.status(item)["wake"])
+
     def test_codex_work_busy_falls_back_to_native_desktop_queue(self):
         work = self.send("codex", mode="work")
         active_writer = subprocess.CompletedProcess(
@@ -885,10 +973,68 @@ class CollaborationTest(unittest.TestCase):
         self.assertIsNone(native.call_args_list[1].kwargs["input"])
         self.assertEqual("sent", self.bus.status(work)["wake"])
         self.assertEqual(
-            ["dispatching", "sent"],
+            ["dispatching", "desktop_queued", "sent"],
             [event["kind"] for event in self.bus.events(work)],
         )
+        queue_event = self.bus.events(work)[1]
+        self.assertEqual(queued_id, queue_event["queue_id"])
+        self.assertEqual(self.ids["codex"], queue_event["session"])
         self.assertIn("native desktop queue accepted", self.bus.events(work)[-1]["reason"])
+
+    def test_codex_queue_without_matching_receipt_is_not_retried(self):
+        active_writer = subprocess.CompletedProcess(
+            [], 1, "", "RPC error -32600: thread already has an active writer"
+        )
+        for result in (
+            subprocess.CompletedProcess([], 0, "", ""),
+            subprocess.CompletedProcess(
+                [], 0, f"Queued message {uuid.uuid4()} for thread {uuid.uuid4()}.", ""
+            ),
+            subprocess.CompletedProcess([], 1, "", "queue unavailable"),
+            subprocess.TimeoutExpired("codex queue", 20),
+        ):
+            with self.subTest(result=result):
+                session = str(uuid.uuid4())
+                self.bus.bind(self.base.name, "codex", session, self.project, "队列测试", default=False)
+                work = self.send("codex", mode="work", to_session=session)
+                queue_argv = ["/desktop/codex", "queue", "--thread", session]
+                with (
+                    patch.object(relay, "command", return_value=(["/resume"], "notice")),
+                    patch.object(relay, "codex_queue_command", return_value=(queue_argv, None)),
+                    patch.object(relay.subprocess, "check_output", return_value=""),
+                    patch.object(relay.subprocess, "run", side_effect=[active_writer, result] * 2) as native,
+                    patch.object(relay, "datetime", wraps=datetime) as clock,
+                ):
+                    now = datetime.now(timezone.utc)
+                    clock.now.return_value = now
+                    relay.dispatch(self.bus, work)
+                    clock.now.return_value = now + timedelta(hours=1)
+                    relay.dispatch(self.bus, work)
+                    self.assertEqual(2, native.call_count)
+                status = self.bus.status(work)
+                self.assertEqual("uncertain", status["wake"])
+                self.assertIsNone(status["retry"])
+                self.assertEqual(["dispatching", "uncertain"], [e["kind"] for e in status["events"]])
+
+    def test_codex_legacy_unacknowledged_queue_is_not_replayed(self):
+        work = self.send("codex", mode="work")
+        self.bus.event(work, "dispatching")
+        self.bus.set_retry(
+            work, phase="retry", attempt=1, retry_after=0,
+            reason="native Codex session is busy and desktop queue receipt is unavailable (exit 0)",
+        )
+        with (
+            patch.object(relay, "command", return_value=(["/resume"], "notice")),
+            patch.object(relay.subprocess, "check_output", return_value=""),
+            patch.object(
+                relay.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, "", "")
+            ) as native,
+        ):
+            relay.dispatch(self.bus, work)
+            native.assert_not_called()
+        status = self.bus.status(work)
+        self.assertEqual("uncertain", status["wake"])
+        self.assertIsNone(status["retry"])
 
     def test_confirmed_read_recovers_before_earlier_sorted_followup(self):
         sid = self.ids["codex"]
@@ -1029,7 +1175,6 @@ class CollaborationTest(unittest.TestCase):
         active_writer = subprocess.CompletedProcess(
             [], 1, "", "RPC error -32600: thread already has an active writer"
         )
-        queue_failed = subprocess.CompletedProcess([], 1, "", "queue unavailable")
         when = datetime.now(timezone.utc)
         with patch.object(room_clients, "CODEX_DESKTOP", desktop), patch.object(
             relay, "command", return_value=(["/resume"], "managed notice")
@@ -1038,7 +1183,7 @@ class CollaborationTest(unittest.TestCase):
         ), patch.object(
             relay.subprocess,
             "run",
-            side_effect=[active_writer, active_writer, queue_failed],
+            side_effect=[active_writer, active_writer],
         ) as native, patch.object(
             relay, "datetime", wraps=datetime
         ) as clock:
@@ -1050,13 +1195,14 @@ class CollaborationTest(unittest.TestCase):
             self.assertEqual("queued", self.bus.status(discuss_second)["wake"])
             self.assertIsNone(self.bus.status(discuss_second)["retry"])
 
-            # A retrying work turn must still block a second work turn.
-            relay.dispatch(self.bus, work_first)
-            self.assertEqual(3, native.call_count)
+            # Native work queue is unavailable, so this work has not been submitted.
+            with patch.object(relay, "codex_queue_command", return_value=None):
+                relay.dispatch(self.bus, work_first)
+            self.assertEqual(2, native.call_count)
             self.assertEqual("queued", self.bus.status(work_first)["wake"])
             self.assertEqual(1, self.bus.status(work_first)["retry"]["attempt"])
             relay.dispatch(self.bus, work_second)
-            self.assertEqual(3, native.call_count)
+            self.assertEqual(2, native.call_count)
             self.assertEqual("queued", self.bus.status(work_second)["wake"])
 
             # Clear work_first retry and mark discuss_first uncertain: work_second must stay blocked.
@@ -1064,7 +1210,7 @@ class CollaborationTest(unittest.TestCase):
             self.bus.clear_retry(discuss_first)
             self.bus.event(discuss_first, "uncertain", reason="provider interrupted")
             relay.dispatch(self.bus, work_second)
-            self.assertEqual(3, native.call_count)
+            self.assertEqual(2, native.call_count)
             self.assertEqual("queued", self.bus.status(work_second)["wake"])
 
     def test_all_codex_desktop_windows_use_desktop_runtime_and_work_queue(self):

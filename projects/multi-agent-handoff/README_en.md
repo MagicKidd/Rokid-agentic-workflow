@@ -45,7 +45,9 @@ Use `agent-handoff bind --title 'Main'` only in the session intended to receive 
 ```sh
 agent-handoff bind --title 'Worker' --assignment checkout
 agent-handoff projects
-agent-handoff inbox --unread-topic checkout
+agent-handoff inbox --unread
 ```
 
 Check the session ID and `is_default`. An empty default stays empty. For a new worker, append `--assignment checkout` to the usual `new-window` arguments. The topic is a label. Address a cross-role `send` with `--topic checkout --to-session <id>`. For the same role, use the native client channel. Dispatch once. Verify delivery, reading and reply with a small authorized task.
+
+Before a decision or handoff, run `agent-handoff inbox --unread` to list work across this session’s topics. Read originals by ID and apply authorized corrections first. A busy Codex session can pick up replies without an extra desktop queue entry. The bus retries the wake for unread replies and stops on read. Use `inbox --unread-topic checkout` for one topic.

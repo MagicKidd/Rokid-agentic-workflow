@@ -17,7 +17,7 @@ For an authorized formal assignment or a required recheck, use launch once with 
 - Put shared material in `candidate` and any role-specific text in `review_context`. Check the brief and its sources for spoilers. 发件和回信都可用 `--file -` 从标准输入传入获准的 UTF-8 正文。回信仍须提供非空摘要，通知只显示预览。
 - Use [the review workflow](review.md). Tell the user in their language what changed, how to check it and what remains open. For formal review replies, use the exact version as the summary and the report as the body. Preserve the existing LA English convention for Opus.
 
-长任务追加尝试或交接前，查收本单更新，按授权纠正受影响的部分，其他工作继续。 在有权限的收件窗用 `agent-handoff inbox --unread-topic <topic>` 查看本窗本议题的未读消息，再用 `read <id>` 读取相关原件。列出消息不会标记已读。受限会话保持原有授权。
+关键决定、重试、交接或收尾前，在可用时用 `agent-handoff inbox --unread` 查本窗各议题的未读工作消息。列表不标已读。用 `read <id>` 读相关原件，先按授权纠偏，其他工作继续，同一编号只处理一次。受限审核保持原范围。单议题可用 `--unread-topic <topic>`。
 
 请示前先核对用户原始决定和执行回执。解决不了的问题通过现有交接渠道交给统筹。可选建议不要列进用户的待办。统筹从后续实际行动核实纠偏效果。发出或已读都不能证明已经改正。遇到残缺或被替代的回信，保留有效发现，补齐原证，只暂缓缺乏依据的结论。确需用户决定时，合并说明相关操作、风险和边界。保留必须单独批准的事项，严禁绕过拒绝。 说清谁提供缺失信息、谁有权批准。建窗消息限于获准的内容。某条路径被拒后先暂停同类尝试，查明原因再决定后续。
 
@@ -43,6 +43,6 @@ For an authorized formal assignment or a required recheck, use launch once with 
 
 收到两行通知后在目标窗口 `read <消息UUID>`，完成授权工作后 `reply <消息UUID> --from <本角色> --summary '结论' --body '完整回信'`。摘要用于索引，正文也可用 `--file` 或获准的 Markdown 附件提供。正式复核用精确版本号作摘要，报告全文写入正文。报告也可用 `--artifact 新稿.md --body '全文'` 交给总线创建。状态回报只需 read。未获统筹授权的下游窗，收到正文或回信均不授权主动另发一件。原窗口离线时使用 `inbox --project <项目> --for <角色>` 或直接打开文件。相同请求可用稳定的 `--id` 重试。
 
-discuss 是默认只读评审。使用 source/list/glob/grep（参数为消息 UUID、--path、检索时 --query，分页 --offset/--limit）。独立审核另开新窗，按需核对授权项目里的依赖，首判前不搜他人结论。原生工具列表里有 relay 时直接使用同名工具。work 模式允许按现有客户端项目权限完成获准的开发任务。**Codex 桌面窗路由注意**：Codex 桌面端活跃侧栏线程持有 `active writer` 锁，总线桌面直通队列（`codex queue`）仅放行 `--mode work` 以防击穿 `discuss` 只读盲审围栏；因此向 Codex 桌面侧栏窗派发非首轮盲审的日常复审、联调或必要代修时优先用 `--mode work`（正文写明只读或修改边界）直达桌面窗，仅在需强沙盒隔离盲审时使用 `--mode discuss` 并避开桌面活跃占锁线程。`--round 2`、`--round 3` 显式选择后续轮次。超过三轮或议题的 24 个请求时须提供 --extend-reason。
+discuss 是默认只读评审。使用 source/list/glob/grep（参数为消息 UUID、--path、检索时 --query，分页 --offset/--limit）。独立审核另开新窗，按需核对授权项目里的依赖，首判前不搜他人结论。原生工具列表里有 relay 时直接使用同名工具。work 模式允许按现有客户端项目权限完成获准的开发任务。**Codex 桌面窗路由注意**：Codex 桌面端活跃侧栏线程持有 `active writer` 锁，工作回信在忙时留在总线，已读即停，未读自动重试唤醒。桌面直通队列（`codex queue`）仅用于 `work`。回信和标记的约束变更只在确认上一轮已完成且仍未读时入队唤醒。保留 `discuss` 只读盲审围栏。因此向 Codex 桌面侧栏窗派发非首轮盲审的日常复审、联调或必要代修时优先用 `--mode work`（正文写明只读或修改边界）直达桌面窗，仅在需强沙盒隔离盲审时使用 `--mode discuss` 并避开桌面活跃占锁线程。`--round 2`、`--round 3` 显式选择后续轮次。超过三轮或议题的 24 个请求时须提供 --extend-reason。
 
 deepseek 使用 mcp__four_agent_handoff__projects / bind / send / inbox / read / reply / status。工具从调用窗口取得会话号及目录。Claude 前台发送后的原生钩子会在原窗口提示业务回信。未知派发按原编号查 status，核实原命令退出后用 isolate-interrupted 保留记录、释放通道。

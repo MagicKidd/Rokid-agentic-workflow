@@ -91,7 +91,7 @@
 </p>
 
 - **把任务送到专窗。** 普通 `bind` 会设置该角色的默认收件人。给开发专窗登记 `--assignment <议题>` 可以保留原有默认。登记只记录分工，跨角色派单用 `--to-session` 指定接收人。见[接入示例](projects/multi-agent-handoff/README.md)。
-- **在下一次尝试前查收纠正。** `inbox --unread-topic <议题>` 只列出本窗对应的未读消息。读原件后调整受影响的工作，其他获准任务继续。投递状态不明时先查原单，避免重复动工。
+- 工作窗做关键决定或交接前，用 `agent-handoff inbox --unread` 一次查看发给本窗的各议题工作消息。按编号读原件，先处理获准的纠偏。忙碌的 Codex 窗口不再为每封工作回信增加桌面排队消息。未读时总线会重试唤醒。读过即停。
 - **接着处理审核回信。** 统筹正常 `read` 正式回信时会继续收集报告。原文和分页读取只取文本。漏答时补齐缺项，证据发生变化时重审受影响部分。
 - **分清已读和验收。** 已读只能证明打开过原件。报告收齐后，统筹还要核对证据、记录决定和独立复测结果。Pulse 每 5 秒刷新进度。
 
@@ -122,7 +122,7 @@ python3 -B -m unittest discover -v -s quartet/projects/multi-agent-handoff/relay
 > 完整本机接入步骤见 [`projects/multi-agent-handoff/README.md`](projects/multi-agent-handoff/README.md)。
 
 <details>
-<summary>查看仓库目录结构与全量 74 项离线测试命令</summary>
+<summary>查看仓库目录结构与全量 80 项离线测试命令</summary>
 
 ```text
 .
@@ -135,7 +135,7 @@ python3 -B -m unittest discover -v -s quartet/projects/multi-agent-handoff/relay
 │   ├── relay/
 │   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py
 │   │   ├── review_cases.json / review_cases_en.json  # 12 项通用可观察黑箱题库（中/英）
-│   │   └── test_*.py / test_deepseek_desktop.mjs     # 71 项 Python 单测 + 3 项 Node 适配测试
+│   │   └── test_*.py / test_deepseek_desktop.mjs     # 77 项 Python 单测 + 3 项 Node 适配测试
 │   └── pulse/                                   # 5 秒轮询的 Pulse 状态面板源码
 └── scripts/media/render.mjs                     # Chromium @2x + FFmpeg 双语视觉渲染脚本
 ```

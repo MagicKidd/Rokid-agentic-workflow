@@ -45,9 +45,11 @@ agent-handoff register-project demo --authorized-root "$ANTIGRAVITY_PROJECT_DIR"
 ```sh
 agent-handoff bind --title 'Worker' --assignment checkout
 agent-handoff projects
-agent-handoff inbox --unread-topic checkout
+agent-handoff inbox --unread
 ```
 
 核对会话号和 `is_default`。原来没有默认窗口时仍保持空缺。新建专窗可在原有 `new-window` 参数后加 `--assignment checkout`。议题名只做登记，不能用来寻址。跨角色派单时在 `send` 中加 `--topic checkout --to-session <会话号>`。同角色用客户端原生通道。只派一次。先用获准的小任务核实投递、已读与回信。
 
 公开包中的模型默认值为示例，可在建窗或派单时通过 `--model` 指定账户可用的型号。
+
+工作窗做关键决定或交接前，用 `agent-handoff inbox --unread` 一次查看发给本窗的各议题工作消息。按编号读原件，先处理获准的纠偏。忙碌的 Codex 窗口不再为每封工作回信增加桌面排队消息。未读时总线会重试唤醒。读过即停。 如只查一个议题，用 `inbox --unread-topic checkout`。

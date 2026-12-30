@@ -762,11 +762,12 @@ def command(s, bus):
     return argv, notice(s)
 
 
-def codex_queue_eligible(s):
-    """Only Codex work turns may queue into a desktop-owned thread."""
+def codex_queue_eligible(s, *, idle=False):
+    """Updates can use the desktop queue only after a confirmed idle turn."""
     return (
         s["to"] == "codex"
         and s["mode"] == "work"
+        and (idle or (s["kind"] == "request" and not s.get("remind")))
         and os.access(CODEX_DESKTOP, os.X_OK)
     )
 
@@ -774,8 +775,18 @@ def codex_queue_eligible(s):
 def codex_queue_command(s):
     """Queue only a work turn into a desktop-owned Codex thread."""
     target = s["target"]
-    if not codex_queue_eligible(s):
+    if not codex_queue_eligible(s, idle=True):
         return None
+    if not codex_queue_eligible(s):
+        # A connected desktop can retain the writer even between turns.
+        try:
+            latest = codex_rpc("thread/turns/list", {
+                "threadId": target["session_id"], "sortDirection": "desc", "limit": 1,
+            })["data"][0]
+            if latest["status"] != "completed" or not latest.get("completedAt"):
+                return None
+        except (OSError, ValueError, KeyError, IndexError, TypeError, subprocess.SubprocessError):
+            return None
     return (
         [
             str(CODEX_DESKTOP),

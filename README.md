@@ -92,7 +92,7 @@ Codex, Claude Code, Antigravity and DeepSeek Harness exchange requests and recei
 </p>
 
 - **Route work to a dedicated session.** Plain `bind` sets the role’s default. Register a worker with `--assignment <topic>` to preserve that default. Registration records the assignment. Use `--to-session` for the actual cross-role delivery. See the [setup example](projects/multi-agent-handoff/README_en.md).
-- **Check for corrections before retrying.** `inbox --unread-topic <topic>` lists matching unread mail for this session without consuming it. Read the original, adjust the affected steps and continue other authorized work. Check ambiguous delivery against the original request before retrying.
+- Before a decision or handoff, run `agent-handoff inbox --unread` to list work across this session’s topics. Read originals by ID and apply authorized corrections first. A busy Codex session can pick up replies without an extra desktop queue entry. The bus retries the wake for unread replies and stops on read.
 - **Resume formal review.** A normal coordinator `read` of a formal review reply resumes collection. Raw and paged reads only retrieve text. Complete missing answers and reopen affected work if evidence changes.
 - **Separate reading from acceptance.** A receipt confirms the message was opened. Once reports arrive, the coordinator checks evidence and records the decision and independent retest. Pulse refreshes every five seconds.
 
@@ -123,7 +123,7 @@ python3 -B -m unittest discover -v -s quartet/projects/multi-agent-handoff/relay
 > Full macOS wiring guide: [`projects/multi-agent-handoff/README_en.md`](projects/multi-agent-handoff/README_en.md).
 
 <details>
-<summary>Repository layout & full 74-test offline suite</summary>
+<summary>Repository layout & full 80-test offline suite</summary>
 
 ```text
 .
@@ -136,12 +136,12 @@ python3 -B -m unittest discover -v -s quartet/projects/multi-agent-handoff/relay
 │   ├── relay/
 │   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py
 │   │   ├── review_cases.json / review_cases_en.json  # 12 universal observable black-box checks (ZH / EN)
-│   │   └── test_*.py / test_deepseek_desktop.mjs     # 71 Python stdlib tests + 3 Node adapter tests
+│   │   └── test_*.py / test_deepseek_desktop.mjs     # 77 Python stdlib tests + 3 Node adapter tests
 │   └── pulse/                                   # 5-second polling Pulse status panel source
 └── scripts/media/render.mjs                     # Chromium @2x + FFmpeg bilingual visual renderer
 ```
 
-Run all 74 offline tests locally (Python 3.11+ stdlib & Node.js 22; writes only to temp directories):
+Run all 80 offline tests locally (Python 3.11+ stdlib & Node.js 22; writes only to temp directories):
 ```sh
 python3 -B -m unittest discover -s projects/multi-agent-handoff/relay
 node --test projects/multi-agent-handoff/relay/test_deepseek_desktop.mjs

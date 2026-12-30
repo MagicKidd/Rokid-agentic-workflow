@@ -46,6 +46,11 @@ from windows import ROLES, SESSION_ENV, identity, label
 CODEX_RETRY_DELAYS = (10, 30, 60, 300)
 
 
+CODEX_QUEUE_LOST_ACK_PREFIX = (
+    "native Codex session is busy and desktop queue receipt is unavailable"
+)
+
+
 def isolate(bus, s):
     base = bus.base(s["project"])
     path = base / ".dispatch" / s["target"]["session_id"]
@@ -83,6 +88,14 @@ def dispatch(bus, s):
             if status["wake"] != "queued" or status["read"]:
                 return
             retry_state = status["retry"]
+            if retry_state and retry_state.get("reason", "").startswith(
+                CODEX_QUEUE_LOST_ACK_PREFIX
+            ):
+                # A previous relay may have queued this work before losing the ACK.
+                bus.event(s, "uncertain", reason=retry_state["reason"])
+                bus.clear_retry(s)
+                bus._views(base)
+                return
             if retry_state and now < retry_state["retry_after"]:
                 return
             peers = [
@@ -199,35 +212,42 @@ def dispatch(bus, s):
                         else f"native receipt missing or mismatched (exit {proc.returncode})"
                     )
                 )
-                if retry:
+                if retry and not bus.status(s)["read"]:
                     queued = codex_queue_command(s)
-                    if queued:
+                    if queued and not bus.status(s)["read"]:
                         queue_argv, queue_input = queued
-                        queue_proc = subprocess.run(
+                        # Once submission starts, a missing ACK cannot authorize replay.
+                        retry = False
+                        proc = subprocess.run(
                             queue_argv,
                             input=queue_input,
                             cwd=w["client_cwd"],
                             env=env,
                             capture_output=True,
                             text=True,
+                            timeout=20,
                             pass_fds=(fd,),
                         )
                         queue_id = (
-                            codex_queue_receipt(s, queue_proc.stdout)
-                            if queue_proc.returncode == 0
+                            codex_queue_receipt(s, proc.stdout)
+                            if proc.returncode == 0
                             else None
                         )
                         if queue_id:
+                            with lock(base / ".lock"):
+                                bus.event(
+                                    s, "desktop_queued", session=w["session_id"],
+                                    queue_id=queue_id,
+                                )
                             success = True
-                            retry = False
                             reason = (
                                 "native desktop queue accepted the foreground work turn "
                                 f"as {queue_id}"
                             )
                         else:
                             reason = (
-                                "native Codex session is busy and desktop queue receipt "
-                                f"is unavailable (exit {queue_proc.returncode})"
+                                "Codex Desktop queue ACK missing or mismatched "
+                                f"(exit {proc.returncode})"
                             )
                 if not success and not retry:
                     print(
