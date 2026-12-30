@@ -419,6 +419,44 @@ class CollaborationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "message digest mismatch"):
             self.bus.read(altered["id"], "gemini", self.ids["gemini"], self.project)
 
+    def test_long_reply_survives_delivery_and_retry(self):
+        for size in (500, 501, 18437):
+            with self.subTest(size=size):
+                req = self.send("codex")
+                args = req["id"], "codex", self.ids["codex"], self.project
+                self.bus.read(*args)
+                summary = "审" * (size - 1) + "✓"
+                body = "Evidence\n" * 2050 + "End."
+                reply = self.bus.reply(*args, summary, body=body)
+                self.assertEqual(summary, self.bus.find(reply["id"])["summary"])
+                self.assertEqual(summary + "\n\n" + body, self.bus.read(
+                    reply["id"], "opus", self.ids["opus"], self.work))
+                notice = room_clients.notice(reply)
+                self.assertIn(summary[:100], notice)
+                self.assertNotIn(summary[:101], notice)
+                self.assertEqual(reply["id"], self.bus.reply(*args, summary, body=body)["id"])
+                with self.assertRaises(ValueError):
+                    self.bus.reply(*args, summary[:-1] + "!", body=body)
+
+    def test_reply_still_requires_meaningful_summary(self):
+        req = self.send("codex")
+        args = req["id"], "codex", self.ids["codex"], self.project
+        self.bus.read(*args)
+        for value in (None, 1, "", "  \n "):
+            with self.assertRaises(ValueError):
+                self.bus.reply(*args, value, body="Evidence")
+        self.assertIsNone(self.bus.status(req)["reply_id"])
+
+    def test_long_window_title_keeps_identity_and_printable_check(self):
+        args = self.base.name, "codex", self.ids["codex"], self.project
+        title = "Review " + "核" * 180
+        entry = self.bus.bind(*args, title)
+        self.assertEqual(title, entry["title"])
+        self.assertEqual(self.ids["codex"], entry["session_id"])
+        for bad in ("  ", "line\nbreak", "control\x00"):
+            with self.assertRaises(ValueError):
+                self.bus.bind(*args, bad)
+
     def test_duplicate_reply_summary_and_body_are_written_once(self):
         request = self.send("codex")
         args = request["id"], "codex", self.ids["codex"], self.project

@@ -45,12 +45,7 @@ def label(value):
 
 
 def title_text(title):
-    if (
-        not isinstance(title, str)
-        or not title.strip()
-        or len(title) > 160
-        or not title.isprintable()
-    ):
+    if not isinstance(title, str) or not title.strip() or not title.isprintable():
         raise ValueError("a readable window title is required")
     return title.strip()
 

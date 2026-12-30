@@ -104,6 +104,12 @@ class ReviewContext(TestCase):
         page = lambda offset: self.cli("reverse", "read", key, "--offset", str(offset), "--limit", "95")
         self.assertEqual(b"".join(page(i) for i in range(0, len(text), 95)), text.encode())
         self.assertEqual(page(len(text)), b"")
+        self.cli("reverse", "reply", key, "--summary", "OK", "--file", "-",
+                 "--body", "conflict", stdin=text.encode(), ok=False)
+        rid = self.cli("reverse", "reply", key, "--summary", "OK", "--file", "-",
+                       stdin=text.encode()).decode().strip()
+        self.assertEqual(self.cli("lead", "read", rid, "--raw"),
+                         ("OK\n\n" + text + "\n").encode())
 
     def test_project_dependencies_and_addressing(self):
         key = self.step("launch", **self.brief)["delivery"]["reverse"]

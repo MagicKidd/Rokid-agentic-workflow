@@ -95,8 +95,8 @@ def original_body(state):
     header, separator, body = raw.partition("\n---\n")
     if not separator or not header.startswith("---\n"):
         raise ValueError(f"message original has invalid Markdown: {path}")
-    # Remove only the Markdown envelope from requests, preserving original whitespace.
-    if (state["kind"] == "request" and body.startswith("\n") and body.endswith("\n")
+    # Remove only the envelope when the stored digest confirms the exact text.
+    if (body.startswith("\n") and body.endswith("\n")
             and digest(body[1:-1]) == state.get("intent", {}).get("body")):
         return body[1:-1]
     return body.strip()
@@ -730,15 +730,8 @@ class Bus:
     ):
         s = self.find(key)
         self.verify_target(s, role, session, cwd)
-        if (
-            s["kind"] != "request"
-            or not isinstance(summary, str)
-            or not summary.strip()
-            or len(summary) > 500
-        ):
-            raise ValueError(
-                "reply requires a request and a nonblank summary of at most 500 characters"
-            )
+        if s["kind"] != "request" or not isinstance(summary, str) or not summary.strip():
+            raise ValueError("reply requires a request and a nonblank summary")
         base = self.base(s["project"])
         with lock(base / ".lock"):
             self.recover(base)

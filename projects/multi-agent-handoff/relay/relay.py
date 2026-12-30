@@ -459,7 +459,7 @@ def main(argv=None):
                 for k in FIELDS[action][0]
                 if getattr(args, k, None) is not None
             }
-            if action == "send" and fields.get("file") == "-":
+            if action in ("send", "reply") and fields.get("file") == "-":
                 if "body" in fields:
                     raise ValueError("choose --body or --file -")
                 del fields["file"]
