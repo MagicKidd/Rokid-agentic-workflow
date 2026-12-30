@@ -791,6 +791,63 @@ class CollaborationTest(unittest.TestCase):
         )
         self.assertIn("native desktop queue accepted", self.bus.events(work)[-1]["reason"])
 
+    def test_confirmed_read_recovers_before_earlier_sorted_followup(self):
+        sid = self.ids["codex"]
+        old = self.bus.send(
+            "opus", self.ids["opus"], self.work, "codex", "first", topic="z-old", mode="work"
+        )
+        self.bus.event(old, "dispatching")
+        self.bus.read(old["id"], "codex", sid, self.project)
+        follow = self.send("codex", mode="work")
+        with (
+            patch.object(relay, "command", return_value=(["/resume"], "notice")),
+            patch.object(relay.subprocess, "check_output", return_value=""),
+            patch.object(relay.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")) as native,
+            patch.object(relay, "delivered", return_value=True),
+        ):
+            with lock(self.base / ".dispatch" / sid):
+                relay.work(self.bus, "codex", once=True)
+                self.assertEqual("dispatching", self.bus.status(old)["wake"])
+                native.assert_not_called()
+            relay.work(self.bus, "codex", once=True)
+            self.assertEqual("fetched", self.bus.status(old)["wake"])
+            self.assertEqual("sent", self.bus.status(follow)["wake"])
+            native.assert_called_once()
+
+    def test_interrupted_unread_still_waits_for_the_original(self):
+        old = self.send("codex", mode="work")
+        self.bus.event(old, "dispatching")
+        follow = self.send("codex", mode="work")
+        with patch.object(relay, "command") as native:
+            relay.work(self.bus, "codex", once=True)
+            self.assertEqual("uncertain", self.bus.status(old)["wake"])
+            self.assertEqual("queued", self.bus.status(follow)["wake"])
+            native.assert_not_called()
+
+    def test_idle_reload_request_targets_only_the_running_worker(self):
+        from install_local import request_idle_reload
+
+        folder = self.bus.root / ".services"
+        request = folder / "codex.reload"
+        self.assertFalse(request_idle_reload(self.bus.root, "codex"))
+        relay.work(self.bus, "codex", once=True)
+        self.assertFalse(request_idle_reload(self.bus.root, "codex"))
+        self.assertFalse(request.exists())
+
+        def request_update():
+            self.assertTrue(request_idle_reload(self.bus.root, "codex"))
+            self.assertEqual(load(folder / "codex.json")["started"], request.read_text())
+            return {}
+
+        request.write_text("previous-worker")
+        with (
+            patch.object(self.bus, "listing", side_effect=request_update) as listing,
+            patch.object(relay.time, "sleep"),
+        ):
+            relay.work(self.bus, "codex")
+            listing.assert_called_once()
+        self.assertFalse(request.exists())
+
     def test_early_read_releases_next_delivery_after_native_return(self):
         first = self.send("codex", mode="work")
         follow = self.send("codex", mode="work")

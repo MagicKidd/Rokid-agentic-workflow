@@ -155,6 +155,15 @@ def install_runtime():
     return dest
 
 
+def request_idle_reload(root, role):
+    service = root / ".services" / role
+    current = json_config(service.with_suffix(".json"))
+    if not current.get("idle_reload"):
+        return False
+    write(service.with_suffix(".reload"), current["started"])
+    return True
+
+
 def install(reload=True):
     gemini_project(Path(os.environ["ANTIGRAVITY_PROJECT_DIR"]).expanduser().resolve())
     dest = install_runtime()
@@ -231,7 +240,7 @@ def install(reload=True):
     for role in ("codex", "deepseek", "opus"):
         label = f"local.team.{NAME}.{role}"
         path = ACCOUNT / "Library/LaunchAgents" / (label + ".plist")
-        services.append((label, path))
+        previous = path.read_bytes() if path.is_file() else None
         write(
             path,
             plistlib.dumps(
@@ -247,6 +256,7 @@ def install(reload=True):
                 }
             ),
         )
+        services.append((label, path, role, previous == path.read_bytes()))
     config = gemini / "config.json"
     cfg = json_config(config)
     conf = cfg.setdefault("sidecars", {}).setdefault(NAME, {})
@@ -290,16 +300,17 @@ def install(reload=True):
             old.unlink()
     if reload:
         domain = f"gui/{os.getuid()}"
-        for label, path in services:
+        for label, path, role, unchanged in services:
             if (
                 subprocess.run(
                     ["launchctl", "print", domain + "/" + label], capture_output=True
                 ).returncode
                 == 0
             ):
-                subprocess.run(
-                    ["launchctl", "bootout", domain + "/" + label], check=True
-                )
+                # Keep the old worker serving until an idle handover is possible.
+                if not unchanged or not request_idle_reload(root, role):
+                    print(f"{role}: service definition changed or legacy worker, safe reload pending", file=sys.stderr)
+                continue
             for n in range(20):
                 result = subprocess.run(
                     ["launchctl", "bootstrap", domain, str(path)], capture_output=True

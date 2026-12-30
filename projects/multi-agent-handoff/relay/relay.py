@@ -276,14 +276,21 @@ def work(bus, role, once=False):
 
     signal.signal(signal.SIGTERM, quit_worker)
     signal.signal(signal.SIGINT, quit_worker)
+    started = stamp()
+    reload_request = bus.root / ".services" / f"{role}.reload"
     print(f"four-agent-handoff {VERSION} {role} pid={os.getpid()}", flush=True)
     write(
         bus.root / ".services" / (role + ".json"),
         encode(
-            {"pid": os.getpid(), "version": VERSION, "role": role, "started": stamp()}
+            {"pid": os.getpid(), "version": VERSION, "role": role,
+             "started": started, "idle_reload": not once and role != "gemini"}
         ),
     )
     while not stop:
+        # Only a request for this worker can yield to its KeepAlive supervisor.
+        if not once and reload_request.is_file() and reload_request.read_text() == started:
+            reload_request.unlink(missing_ok=True)
+            break
         for name in bus.listing():
             try:
                 base = bus.base(name)
@@ -294,6 +301,7 @@ def work(bus, role, once=False):
                 if not record.exists() or load(record) != issue:
                     write(record, encode(issue))
                 continue
+            ready = []
             for s in states:
                 if stop or s["to"] != role:
                     continue
@@ -312,31 +320,35 @@ def work(bus, role, once=False):
                             blocking=False,
                         ), lock(base / ".lock"):
                             if bus.status(s)["wake"] == "dispatching":
-                                bus.event(
-                                    s,
-                                    "uncertain",
-                                    reason="worker exited without a native receipt",
-                                )
+                                sid = s["target"]["session_id"]
+                                if bus.has_read_receipt(s, sid):
+                                    bus.event(s, "fetched", session=sid)
+                                else:
+                                    bus.event(s, "uncertain", reason="worker exited without a native receipt")
                                 bus.clear_retry(s)
                                 bus._views(base)
                     except BlockingIOError:
                         pass
                 elif status["wake"] == "queued" and not status["read"]:
-                    try:
-                        dispatch(bus, s)
-                    except BlockingIOError:
-                        pass
-                    except (
-                        OSError,
-                        ValueError,
-                        KeyError,
-                        subprocess.SubprocessError,
-                    ) as exc:
-                        # Pre-dispatch failures leave the message available for pull and future native readiness.
-                        record = base / ".services" / f"{role}-availability.json"
-                        issue = {"id": s["id"], "reason": str(exc)}
-                        if not record.exists() or load(record) != issue:
-                            write(record, encode(issue))
+                    ready.append(s)
+            for s in ready:
+                if stop:
+                    break
+                try:
+                    dispatch(bus, s)
+                except BlockingIOError:
+                    pass
+                except (
+                    OSError,
+                    ValueError,
+                    KeyError,
+                    subprocess.SubprocessError,
+                ) as exc:
+                    # Pre-dispatch failures leave the message available for pull and future native readiness.
+                    record = base / ".services" / f"{role}-availability.json"
+                    issue = {"id": s["id"], "reason": str(exc)}
+                    if not record.exists() or load(record) != issue:
+                        write(record, encode(issue))
         if once:
             break
         time.sleep(2)
