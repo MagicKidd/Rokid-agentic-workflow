@@ -121,7 +121,7 @@ If you run Codex Desktop, Claude Code CLI, Antigravity (Gemini), and DeepSeek Ha
 │   ├── relay/
 │   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py  # File bus, review state machine & macOS installer
 │   │   ├── review_cases.json / review_cases_en.json  # 12 universal observable black-box check definitions (ZH / EN)
-│   │   └── test_*.py / test_deepseek_desktop.mjs     # 65 Python stdlib unit tests + 3 Node client-adapter tests
+│   │   └── test_*.py / test_deepseek_desktop.mjs     # 68 Python stdlib unit tests + 3 Node client-adapter tests
 │   └── pulse/                                   # 5-second polling Pulse status panel source & build script
 └── scripts/media/render.mjs                     # Deterministic code renderer for the repo's MP4s, GIFs & SVGs
 ```
@@ -131,7 +131,7 @@ If you run Codex Desktop, Claude Code CLI, Antigravity (Gemini), and DeepSeek Ha
 ## Scope & Known Limitations
 
 - **Rules work anywhere; automated window bus is macOS-only**: Everything under `rules/` and `skills/` is plain Markdown usable on Linux, Windows, or macOS. Automated window wakeup and background workers in `relay/install_local.py` depend on **macOS** (`launchd`, local Unix domain sockets, and local client session directories).
-- **Offline tests verify queue mechanics, not LLM intelligence**: Running the 68 offline tests below validates file locking, routing, read receipts, and hold-on-missing-answer review gating in temporary directories using synthetic fixtures (no network or API keys required). It does **not** evaluate live model quality:
+- **Offline tests verify queue mechanics, not LLM intelligence**: Running the 71 offline tests below validates file locking, routing, read receipts, and hold-on-missing-answer review gating in temporary directories using synthetic fixtures (no network or API keys required). It does **not** evaluate live model quality:
   ```sh
   python3 -B -m unittest discover -s projects/multi-agent-handoff/relay
   node --test projects/multi-agent-handoff/relay/test_deepseek_desktop.mjs

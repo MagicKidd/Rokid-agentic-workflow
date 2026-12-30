@@ -121,7 +121,7 @@ curl -fsSL https://raw.githubusercontent.com/MagicKidd/agentic-coding-workflow/m
 │   ├── relay/
 │   │   ├── relay.py / handoff_queue.py / review_stage.py / install_local.py  # 文件总线、双路审查状态机与 macOS 安装脚本
 │   │   ├── review_cases.json / review_cases_en.json  # 12 项通用黑箱可观察检查题库（中/英）
-│   │   └── test_*.py / test_deepseek_desktop.mjs     # 65 项 Python 标准库单测 + 3 项 Node 客户端适配测试
+│   │   └── test_*.py / test_deepseek_desktop.mjs     # 68 项 Python 标准库单测 + 3 项 Node 客户端适配测试
 │   └── pulse/                                   # 每 5 秒轮询本机协作状态的 Pulse 面板源码
 └── scripts/media/render.mjs                     # 仓库内演示视频、GIF 与 SVG 图表的代码渲染脚本
 ```
@@ -131,7 +131,7 @@ curl -fsSL https://raw.githubusercontent.com/MagicKidd/agentic-coding-workflow/m
 ## 适用范围与已知限制
 
 - **规则跨平台，自动总线仅限 macOS**：`rules/` 与 `skills/` 下的所有规则文档均为纯 Markdown，任何操作系统和项目都能直接拷走使用；`relay/install_local.py` 中的自动唤醒窗口与后台守护进程依赖 **macOS**（`launchd`、本地 Unix Socket 及各客户端在 Mac 上的本地会话目录）。
-- **离线测试只验流程，不测模型智商**：运行下方 68 项离线测试只写系统临时目录，用合成夹具验证文件锁、消息投递、已读回执和“漏答不放行”的状态机逻辑，无需联网或配置 API 密钥，也**不代表对大模型推理质量的评测**：
+- **离线测试只验流程，不测模型智商**：运行下方 71 项离线测试只写系统临时目录，用合成夹具验证文件锁、消息投递、已读回执和“漏答不放行”的状态机逻辑，无需联网或配置 API 密钥，也**不代表对大模型推理质量的评测**：
   ```sh
   python3 -B -m unittest discover -s projects/multi-agent-handoff/relay
   node --test projects/multi-agent-handoff/relay/test_deepseek_desktop.mjs
